@@ -22,23 +22,9 @@ function getInitialProducts(): { products: Product[]; hasLoaded: boolean } {
       const cached = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length >= 100) {
-          const isStale = parsed.some(
-            (p: any) =>
-              p.slug === "imperial-emerald-cuban-pendant" ||
-              p.title === "Statement Ring" ||
-              p.slug === "statement-ring" ||
-              p.title === "Imperial Emerald & Gold Cuban Pendant" ||
-              p.slug === "r1" ||
-              p.title === "R1" ||
-              p.id === "cmwkem55i0000l00843c62qpz"
-          );
-          if (!isStale) {
-            return { products: parsed, hasLoaded: true };
-          }
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return { products: parsed, hasLoaded: true };
         }
-        localStorage.removeItem(STORAGE_KEY);
-        sessionStorage.removeItem(STORAGE_KEY);
       }
     } catch (e) {}
   }

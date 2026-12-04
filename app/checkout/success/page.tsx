@@ -34,7 +34,7 @@ function SuccessContent() {
   useEffect(() => {
     if (typeof window === "undefined" || !orderNumber) return;
     try {
-      const prevOrdersStr = localStorage.getItem("noomis_placed_orders");
+      const prevOrdersStr = localStorage.getItem("daneen_placed_orders");
       const prevOrders = prevOrdersStr ? JSON.parse(prevOrdersStr) : [];
       const found = prevOrders.find((o: any) => o.orderNumber === orderNumber);
       if (found) {
@@ -60,13 +60,13 @@ function SuccessContent() {
           grandTotal: numericTotal,
           trackingNumber: `DTDC-IN-${(parseInt(orderNumber.replace(/\D/g, "") || "100000", 10) * 7).toString().slice(0, 6)}`,
         };
-        localStorage.setItem("noomis_placed_orders", JSON.stringify([newRecord, ...prevOrders]));
+        localStorage.setItem("daneen_placed_orders", JSON.stringify([newRecord, ...prevOrders]));
         setOrderDetails(newRecord);
       }
       if (phone) {
-        localStorage.setItem("noomis_customer_phone", phone);
+        localStorage.setItem("daneen_customer_phone", phone);
       }
-      localStorage.setItem("noomis_has_purchased", "true");
+      localStorage.setItem("daneen_has_purchased", "true");
     } catch (e) {}
   }, [orderNumber, paymentId, cleanedTotal, phone, method, isOnlinePayment]);
 
@@ -131,7 +131,7 @@ function SuccessContent() {
       ? `${orderDetails.customer.address.street}, ${orderDetails.customer.address.city}, ${orderDetails.customer.address.state} - ${orderDetails.customer.address.postalCode}`
       : orderDetails?.shippingAddress || "";
 
-  let whatsappMessage = `✨ *NOOMI'S COUTURE* ✨\n`;
+  let whatsappMessage = `✨ *House of Daneen* ✨\n`;
   whatsappMessage += `_Official Order Confirmation & Priority Dispatch_\n`;
   whatsappMessage += `------------------------------------------\n\n`;
   whatsappMessage += `👑 *ORDER REFERENCE:* #${orderNumber}\n`;
@@ -153,7 +153,7 @@ function SuccessContent() {
   }
   whatsappMessage += `\n------------------------------------------\n`;
   whatsappMessage += `💬 *MESSAGE TO CONCIERGE:*\n`;
-  whatsappMessage += `"Hello Noomi's Couture team! I have completed and paid for this order on your website. Please share packing video & dispatch tracking details once ready. Thank you! 💖"\n`;
+  whatsappMessage += `"Hello House of Daneen team! I have completed and paid for this order on your website. Please share packing video & dispatch tracking details once ready. Thank you! 💖"\n`;
   whatsappMessage += `------------------------------------------`;
 
   const encodedMsg = encodeURIComponent(whatsappMessage);
@@ -173,11 +173,11 @@ function SuccessContent() {
           <CheckCircle2 className="w-10 h-10 sm:w-12 sm:h-12" />
         </div>
 
-        <span className="text-xs uppercase tracking-widest font-bold text-[#4A171C]">
+        <span className="text-xs uppercase tracking-widest font-bold text-[#1A3122]">
           {isOnlinePayment ? "Payment Verified & Order Confirmed" : "Order Placed Successfully"}
         </span>
-        <h1 className="text-3xl sm:text-4xl font-editorial font-normal text-[#240A0D]">
-          Thank you for choosing Noomi&apos;s Couture!
+        <h1 className="text-3xl sm:text-4xl font-editorial font-normal text-[#1A3122]">
+          Thank you for choosing House of Daneen!
         </h1>
         <p className="text-sm text-stone-600 max-w-md mx-auto">
           {isOnlinePayment
@@ -187,18 +187,18 @@ function SuccessContent() {
       </div>
 
       {/* Order Summary Card */}
-      <div className="bg-[#FFFDF9] border border-[#EADBBE] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-6 border-b border-[#EADBBE]">
+      <div className="bg-[#FAF7F2] border border-[#DDD5C7] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-6 border-b border-[#DDD5C7]">
           <div>
             <span className="text-xs text-stone-500 block">Order Reference</span>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="text-base sm:text-lg font-bold text-[#4A171C] font-mono">
+              <span className="text-base sm:text-lg font-bold text-[#1A3122] font-mono">
                 {orderNumber}
               </span>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="p-1 rounded-md text-stone-400 hover:text-[#4A171C] transition-colors"
+                className="p-1 rounded-md text-stone-400 hover:text-[#1A3122] transition-colors"
                 title="Copy Order ID"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -208,7 +208,7 @@ function SuccessContent() {
 
           <div>
             <span className="text-xs text-stone-500 block">Amount Paid</span>
-            <p className="text-base sm:text-lg font-bold text-[#240A0D] mt-0.5">
+            <p className="text-base sm:text-lg font-bold text-[#1A3122] mt-0.5">
               {displayTotal}
             </p>
           </div>
@@ -223,7 +223,7 @@ function SuccessContent() {
         </div>
 
         {paymentId && (
-          <div className="text-xs text-stone-500 bg-[#FAF6EF] p-3 rounded-xl border border-[#EADBBE] flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs text-stone-500 bg-[#FAF6EF] p-3 rounded-xl border border-[#DDD5C7] flex flex-wrap items-center justify-between gap-2">
             <span>Razorpay Payment ID:</span>
             <span className="font-mono text-stone-700 font-semibold">{paymentId}</span>
           </div>
@@ -296,9 +296,9 @@ function SuccessContent() {
         </div>
 
         {/* Dispatch & Unboxing Advisory */}
-        <div className="space-y-3 bg-[#FAF6EF] p-5 rounded-xl border border-[#EADBBE] text-xs text-stone-600">
-          <h4 className="font-bold text-[#4A171C] text-sm flex items-center gap-1.5">
-            <Truck className="w-4 h-4 text-[#C5A059]" />
+        <div className="space-y-3 bg-[#FAF6EF] p-5 rounded-xl border border-[#DDD5C7] text-xs text-stone-600">
+          <h4 className="font-bold text-[#1A3122] text-sm flex items-center gap-1.5">
+            <Truck className="w-4 h-4 text-[#C2A265]" />
             <span>Shipping &amp; Delivery Timeline:</span>
           </h4>
           <ul className="space-y-1.5 leading-relaxed text-[11px]">
@@ -313,22 +313,22 @@ function SuccessContent() {
         <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
           <Link
             href={accountUrl}
-            className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-[#4A171C] hover:bg-[#380F13] text-[#FAF5EB] font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md border border-[#D4AF37]/30"
+            className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-[#1A3122] hover:bg-[#132419] text-[#EEDCC5] font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md border border-[#C2A265]/30"
           >
             <span>Track Order in My Account</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <ArrowRight className="w-3.5 h-3.5 text-[#C2A265]" />
           </Link>
 
           <Link
             href="/products"
-            className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-white hover:bg-stone-50 text-stone-700 font-semibold text-xs flex items-center justify-center gap-2 border border-[#EADBBE] transition-colors"
+            className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-white hover:bg-stone-50 text-stone-700 font-semibold text-xs flex items-center justify-center gap-2 border border-[#DDD5C7] transition-colors"
           >
             <span>Continue Shopping</span>
           </Link>
         </div>
 
         {/* WhatsApp Direct Concierge Help */}
-        <div className="pt-4 border-t border-[#EADBBE] flex items-center justify-between text-xs text-stone-500">
+        <div className="pt-4 border-t border-[#DDD5C7] flex items-center justify-between text-xs text-stone-500">
           <span>Need custom assistance or sizing help?</span>
           <a
             href={whatsappMobileUrl}

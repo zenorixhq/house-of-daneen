@@ -100,7 +100,7 @@ export const storeConfig: StoreConfig = {
       hours: "Mon – Sat: 9:30 AM – 8:00 PM IST",
     },
     socials: {
-      instagram: "https://www.instagram.com/",
+      instagram: "https://www.instagram.com/houseofdaneen",
       whatsapp: "https://wa.me/917025587032",
     },
   },

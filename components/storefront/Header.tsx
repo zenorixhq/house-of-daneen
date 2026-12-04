@@ -198,21 +198,21 @@ export function Header() {
                     className={`flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-full border cursor-pointer transition-colors ${
                       isTransparent
                         ? "border-white/25 text-white/90 hover:bg-white/10"
-                        : "border-[#EADBBE] text-[#240A0D] hover:bg-[#F0E6D2]"
+                        : "border-[#DDD5C7] text-[#1A3122] hover:bg-[#EEDCC5]"
                     }`}
                   >
                     <span>{selectedCurrency === "INR" ? "🇮🇳 INR" : selectedCurrency}</span>
                     <ChevronDown className="w-3 h-3 opacity-70" />
                   </div>
-                  <div className="absolute right-0 top-full mt-1.5 w-36 bg-[#FFFDF9] border border-[#EADBBE] shadow-xl rounded-xl py-1.5 hidden group-hover:block z-50 animate-in fade-in-0 zoom-in-95">
+                  <div className="absolute right-0 top-full mt-1.5 w-36 bg-[#FAF7F2] border border-[#DDD5C7] shadow-xl rounded-xl py-1.5 hidden group-hover:block z-50 animate-in fade-in-0 zoom-in-95">
                     {storeConfig.commerce.supportedCurrencies.map((c) => (
                       <button
                         key={c.code}
                         onClick={() => setCurrency(c.code)}
                         className={`w-full text-left px-3 py-2 text-xs flex justify-between items-center hover:bg-[#FAF7F2] transition-colors ${
                           selectedCurrency === c.code
-                            ? "font-bold text-[#4A171C] bg-[#F7EFE1]"
-                            : "text-[#240A0D]"
+                            ? "font-bold text-[#1A3122] bg-[#EFE8DC]"
+                            : "text-[#1A3122]"
                         }`}
                       >
                         <span className="flex items-center gap-1.5">
@@ -253,7 +253,7 @@ export function Header() {
                 >
                   <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   {mounted && wishlistCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 bg-[#C5A059] text-white text-[8px] xs:text-[9px] font-bold min-w-[14px] xs:min-w-[16px] h-[14px] xs:h-[16px] px-0.5 rounded-full flex items-center justify-center shadow-xs">
+                    <span className="absolute -top-0.5 -right-0.5 bg-[#C2A265] text-white text-[8px] xs:text-[9px] font-bold min-w-[14px] xs:min-w-[16px] h-[14px] xs:h-[16px] px-0.5 rounded-full flex items-center justify-center shadow-xs">
                       {wishlistCount}
                     </span>
                   )}
@@ -266,14 +266,14 @@ export function Header() {
                 className={`relative flex items-center justify-center w-7 h-7 xs:w-8 xs:h-8 sm:w-auto sm:inline-flex sm:items-center sm:gap-1.5 sm:px-3.5 sm:py-1.5 rounded-full border text-xs font-medium transition-all ${
                   isTransparent
                     ? "border-white/30 hover:border-white/70 bg-white/10 hover:bg-white/20 text-white shadow-sm"
-                    : "border-[#4A171C]/30 hover:border-[#4A171C] bg-[#4A171C]/5 hover:bg-[#4A171C]/10 text-[#4A171C]"
+                    : "border-[#1A3122]/30 hover:border-[#1A3122] bg-[#1A3122]/5 hover:bg-[#1A3122]/10 text-[#1A3122]"
                 }`}
                 aria-label="Shopping Cart"
               >
                 <ShoppingBag className="w-3.5 h-3.5" />
                 {/* Mobile Badge Counter */}
                 {mounted && itemCount > 0 && (
-                  <span className="sm:hidden absolute -top-1 -right-1 bg-[#4A171C] text-white text-[8px] xs:text-[9px] font-bold min-w-[14px] xs:min-w-[15px] h-[14px] xs:h-[15px] px-0.5 rounded-full flex items-center justify-center shadow-xs">
+                  <span className="sm:hidden absolute -top-1 -right-1 bg-[#1A3122] text-white text-[8px] xs:text-[9px] font-bold min-w-[14px] xs:min-w-[15px] h-[14px] xs:h-[15px] px-0.5 rounded-full flex items-center justify-center shadow-xs">
                     {itemCount}
                   </span>
                 )}
@@ -303,8 +303,8 @@ export function Header() {
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 w-full max-w-xs bg-[#FAF7F2] text-[#240A0D] shadow-2xl flex flex-col p-6 z-10 animate-in slide-in-from-left duration-300 border-r border-[#EADBBE]">
-            <div className="flex items-center justify-between pb-5 border-b border-[#EADBBE]">
+          <div className="fixed inset-y-0 left-0 w-full max-w-xs bg-[#FAF7F2] text-[#1A3122] shadow-2xl flex flex-col p-6 z-10 animate-in slide-in-from-left duration-300 border-r border-[#DDD5C7]">
+            <div className="flex items-center justify-between pb-5 border-b border-[#DDD5C7]">
               <Link
                 href="/"
                 onClick={() => setMobileMenuOpen(false)}
@@ -312,23 +312,23 @@ export function Header() {
               >
                 <img
                   src="/images/noomis-medallion.png"
-                  alt="Noomi's Couture Medallion"
+                  alt="House of Daneen Medallion"
                   className="w-9 h-9 object-contain shrink-0"
                 />
-                <span className="font-editorial text-xl tracking-[0.18em] uppercase font-semibold text-[#4A171C]">
-                  NOOMI&apos;S COUTURE
+                <span className="font-editorial text-xl tracking-[0.18em] uppercase font-semibold text-[#1A3122]">
+                  House of Daneen
                 </span>
               </Link>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-md hover:bg-[#F0E6D2] text-[#240A0D]"
+                className="p-2 rounded-md hover:bg-[#EEDCC5] text-[#1A3122]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <nav data-lenis-prevent className="flex-1 py-4 space-y-1.5 overflow-y-auto no-scrollbar">
-              <div className="pb-3 border-b border-[#EADBBE] space-y-1">
+              <div className="pb-3 border-b border-[#DDD5C7] space-y-1">
                 {leftNavLinks.map((link) => (
                   <Link
                     key={link.label}
@@ -336,7 +336,7 @@ export function Header() {
                     onClick={() => setMobileMenuOpen(false)}
                     target={link.external ? "_blank" : undefined}
                     rel={link.external ? "noopener noreferrer" : undefined}
-                    className="block text-base font-medium text-[#240A0D] hover:text-[#4A171C] py-1.5 px-2 rounded-lg hover:bg-[#F0E6D2]/60"
+                    className="block text-base font-medium text-[#1A3122] hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/60"
                   >
                     {link.label}
                   </Link>
@@ -352,59 +352,59 @@ export function Header() {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block text-sm font-medium text-stone-700 hover:text-[#4A171C] py-1 px-2 rounded-lg hover:bg-[#F0E6D2]/60"
+                    className="block text-sm font-medium text-stone-700 hover:text-[#1A3122] py-1 px-2 rounded-lg hover:bg-[#EEDCC5]/60"
                   >
                     {link.label}
                   </Link>
                 ))}
               </div>
 
-              <div className="pt-3 border-t border-[#EADBBE] space-y-0.5">
+              <div className="pt-3 border-t border-[#DDD5C7] space-y-0.5">
                 <p className="text-[10px] uppercase font-bold text-stone-500 tracking-wider px-2 py-1">
                   Guides &amp; Policies
                 </p>
                 <Link
                   href="/policies?tab=size-guide"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block text-xs font-medium text-stone-600 hover:text-[#4A171C] py-1.5 px-2 rounded-lg hover:bg-[#F0E6D2]/40"
+                  className="block text-xs font-medium text-stone-600 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/40"
                 >
                   📐 Bangle &amp; Ring Size Guide
                 </Link>
                 <Link
                   href="/policies?tab=care-guide"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block text-xs font-medium text-stone-600 hover:text-[#4A171C] py-1.5 px-2 rounded-lg hover:bg-[#F0E6D2]/40"
+                  className="block text-xs font-medium text-stone-600 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/40"
                 >
                   ✨ Jewelry Care (316L Steel)
                 </Link>
                 <Link
                   href="/policies?tab=shipping"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block text-xs font-medium text-stone-600 hover:text-[#4A171C] py-1.5 px-2 rounded-lg hover:bg-[#F0E6D2]/40"
+                  className="block text-xs font-medium text-stone-600 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/40"
                 >
                   🚚 Shipping via DTDC &amp; India Post
                 </Link>
                 <Link
                   href="/policies?tab=return-refund"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block text-xs font-medium text-stone-600 hover:text-[#4A171C] py-1.5 px-2 rounded-lg hover:bg-[#F0E6D2]/40"
+                  className="block text-xs font-medium text-stone-600 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/40"
                 >
                   🔄 360° Unboxing &amp; Return Policy
                 </Link>
               </div>
 
-              <div className="pt-3 border-t border-[#EADBBE]">
+              <div className="pt-3 border-t border-[#DDD5C7]">
                 <Link
                   href="/account"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block text-sm font-semibold text-[#4A171C] hover:underline py-2 px-2"
+                  className="block text-sm font-semibold text-[#1A3122] hover:underline py-2 px-2"
                 >
                   Customer Account &amp; Orders →
                 </Link>
               </div>
             </nav>
 
-              <div className="pt-3 border-t border-[#EADBBE] text-center">
+              <div className="pt-3 border-t border-[#DDD5C7] text-center">
                 <span className="text-[11px] font-medium text-stone-500">
                   🇮🇳 Pan-India Express Delivery • Free Above ₹999
                 </span>
@@ -423,8 +423,8 @@ export function Header() {
               setSearchQuery("");
             }}
           />
-          <div className="relative w-full max-w-2xl bg-[#FFFDF9] border border-[#EADBBE] shadow-2xl rounded-xl overflow-hidden z-10 animate-in fade-in-0 zoom-in-95">
-            <div className="flex items-center px-4 py-3 border-b border-[#EADBBE]">
+          <div className="relative w-full max-w-2xl bg-[#FAF7F2] border border-[#DDD5C7] shadow-2xl rounded-xl overflow-hidden z-10 animate-in fade-in-0 zoom-in-95">
+            <div className="flex items-center px-4 py-3 border-b border-[#DDD5C7]">
               <Search className="w-5 h-5 text-stone-400 mr-3" />
               <input
                 type="text"
@@ -432,14 +432,14 @@ export function Header() {
                 placeholder="Search clover necklaces, croissant hoops, anti-tarnish rings..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent text-[#240A0D] placeholder:text-stone-400 outline-none text-base"
+                className="w-full bg-transparent text-[#1A3122] placeholder:text-stone-400 outline-none text-base"
               />
               <button
                 onClick={() => {
                   setSearchOpen(false);
                   setSearchQuery("");
                 }}
-                className="p-1 rounded-md hover:bg-[#F0E6D2] text-stone-500 hover:text-[#240A0D]"
+                className="p-1 rounded-md hover:bg-[#EEDCC5] text-stone-500 hover:text-[#1A3122]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -467,16 +467,16 @@ export function Header() {
                         <img
                           src={product.images[0]}
                           alt={product.title}
-                          className="w-14 h-14 object-cover rounded-md flex-shrink-0 border border-[#EADBBE]"
+                          className="w-14 h-14 object-cover rounded-md flex-shrink-0 border border-[#DDD5C7]"
                         />
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-sm font-semibold text-[#240A0D] group-hover:text-[#4A171C] truncate">
+                          <h4 className="text-sm font-semibold text-[#1A3122] group-hover:text-[#1A3122] truncate">
                             {product.title}
                           </h4>
                           <p className="text-xs text-stone-500 capitalize">
                             {product.category}
                           </p>
-                          <p className="text-xs font-bold text-[#4A171C] mt-0.5">
+                          <p className="text-xs font-bold text-[#1A3122] mt-0.5">
                             {formatPrice(
                               product.salePrice || product.price,
                               selectedCurrency
@@ -492,7 +492,7 @@ export function Header() {
                           setSearchOpen(false);
                           setSearchQuery("");
                         }}
-                        className="text-xs font-semibold text-[#4A171C] hover:underline"
+                        className="text-xs font-semibold text-[#1A3122] hover:underline"
                       >
                         View all results for &ldquo;{searchQuery}&rdquo; →
                       </Link>

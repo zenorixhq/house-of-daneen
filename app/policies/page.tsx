@@ -65,7 +65,7 @@ function PoliciesContent() {
         <div className="space-y-3 border-b border-border pb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Official Noomi&apos;s Couture Standards</span>
+            <span>Official House of Daneen Standards</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-foreground">
             Customer Care, Sizing & Store Policies
@@ -124,7 +124,7 @@ function PoliciesContent() {
               </p>
               <a
                 href={`https://wa.me/${storeConfig.brand.contact.whatsappNumber}?text=${encodeURIComponent(
-                  "Hello Noomi's Couture! I have a question about sizing and store policies."
+                  "Hello House of Daneen! I have a question about sizing and store policies."
                 )}`}
                 target="_blank"
                 rel="noreferrer"
@@ -149,7 +149,7 @@ function PoliciesContent() {
                       Ring & Bangle Size Guide
                     </h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Official Noomi&apos;s Couture size charts and easy measurement instructions.
+                      Official House of Daneen size charts and easy measurement instructions.
                     </p>
                   </div>
 
@@ -379,7 +379,7 @@ function PoliciesContent() {
                       <div className="relative group rounded-xl overflow-hidden border border-border bg-muted/20">
                         <img
                           src="/images/bangle-size-guide.jpg"
-                          alt="Noomi's Couture Bangle Size Guide and Measurement Diagram"
+                          alt="House of Daneen Bangle Size Guide and Measurement Diagram"
                           className="w-full h-auto max-h-[460px] object-contain mx-auto"
                         />
                         <button
@@ -451,7 +451,7 @@ function PoliciesContent() {
                 <div className="relative group rounded-xl overflow-hidden border border-border bg-muted/20">
                   <img
                     src="/images/return-refund-policy.jpg"
-                    alt="Noomi's Couture Return, Refund & Replacement Policy"
+                    alt="House of Daneen Return, Refund & Replacement Policy"
                     className="w-full h-auto max-h-[460px] object-contain mx-auto"
                   />
                   <button
@@ -539,7 +539,7 @@ function PoliciesContent() {
                     </div>
                     <a
                       href={`https://wa.me/${storeConfig.brand.contact.whatsappNumber}?text=${encodeURIComponent(
-                        "Hello Noomi's Couture! I would like to report damage on my order. Here is my unboxing video and Order ID."
+                        "Hello House of Daneen! I would like to report damage on my order. Here is my unboxing video and Order ID."
                       )}`}
                       target="_blank"
                       rel="noreferrer"
@@ -664,7 +664,7 @@ function PoliciesContent() {
                       <div>
                         <strong className="text-foreground">Waterproof & Shower Friendly:</strong>
                         <p className="text-muted-foreground mt-0.5 leading-relaxed">
-                          Feel free to wear your Noomi&apos;s Couture jewelry in the shower, swimming pool, gym workouts, or during daily chores. Our 316L grade pieces will not rust or discolor your skin.
+                          Feel free to wear your House of Daneen jewelry in the shower, swimming pool, gym workouts, or during daily chores. Our 316L grade pieces will not rust or discolor your skin.
                         </p>
                       </div>
                     </div>
@@ -694,7 +694,7 @@ function PoliciesContent() {
                       <div>
                         <strong className="text-foreground">Protective Storage:</strong>
                         <p className="text-muted-foreground mt-0.5 leading-relaxed">
-                          Store each piece in your complimentary Noomi&apos;s Couture zip pouch to prevent friction and surface scratches when not in use.
+                          Store each piece in your complimentary House of Daneen zip pouch to prevent friction and surface scratches when not in use.
                         </p>
                       </div>
                     </div>

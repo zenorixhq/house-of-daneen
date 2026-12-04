@@ -67,7 +67,7 @@ export function ProductCard({ product }: ProductCardProps) {
       ? product.images[0]
       : typeof product.images === "string" && (product.images as string).trim()
       ? (product.images as string).trim()
-      : "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800";
+      : "/images/collection-cotton-addict.jpg";
 
   return (
     <div className="group relative flex flex-col bg-transparent select-none touch-manipulation h-full">
@@ -126,22 +126,35 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="pt-2 sm:pt-2.5 flex-1 flex flex-col justify-between pointer-events-none">
         <div>
           <h3
-            className="text-xs sm:text-sm font-medium text-stone-900 group-hover:text-[#4A171C] transition-colors line-clamp-1 leading-snug"
+            className="text-xs sm:text-sm font-medium text-[#1A3122] group-hover:text-[#7A8060] transition-colors line-clamp-1 leading-snug"
             title={product.title}
           >
             {product.title}
           </h3>
 
           <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-sm sm:text-base font-bold text-stone-950">
+            <span className="text-sm sm:text-base font-bold text-[#1A3122]">
               {formatPrice(effectivePrice, selectedCurrency)}
             </span>
             {salePrice && (
-              <span className="text-xs text-stone-400 line-through">
+              <span className="text-xs text-[#B7A691] line-through">
                 {formatPrice(regularPrice, selectedCurrency)}
               </span>
             )}
           </div>
+
+          {product.colors && product.colors.length > 0 && (
+            <div className="flex items-center gap-1.5 mt-1.5">
+              {product.colors.slice(0, 5).map((c) => (
+                <span
+                  key={c.name}
+                  title={c.name}
+                  className="w-3 h-3 rounded-full border border-[#1A3122]/20 shadow-2xs"
+                  style={{ backgroundColor: c.hex }}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Full-Width Add To Cart Button - z-30 with pointer-events-auto sits above the Link */}
@@ -153,8 +166,8 @@ export function ProductCard({ product }: ProductCardProps) {
             isOutOfStock
               ? "bg-stone-200 text-stone-400 cursor-not-allowed border border-stone-200"
               : isAdded
-              ? "bg-emerald-700 text-white shadow-sm"
-              : "bg-[#4A171C] hover:bg-[#381014] text-[#FAF5EB] border border-[#D4AF37]/30 shadow-sm hover:shadow"
+              ? "bg-[#7A8060] text-white shadow-sm"
+              : "bg-[#1A3122] hover:bg-[#132419] text-[#EEDCC5] border border-[#C2A265]/30 shadow-sm hover:shadow"
           }`}
         >
           {isOutOfStock ? (

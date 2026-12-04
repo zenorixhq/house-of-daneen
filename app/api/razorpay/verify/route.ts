@@ -95,7 +95,7 @@ export async function POST(req: Request) {
             (customer.firstName
               ? `${customer.firstName} ${customer.lastName || ""}`.trim()
               : "Customer"),
-          customerEmail: customer.email || "concierge@noomiscouture.com",
+          customerEmail: customer.email || "concierge@daneen.store",
           customerPhone: customer.phone || "",
           shippingAddress: `${customer.address || ""}, ${customer.city || ""}, ${
             customer.state || ""

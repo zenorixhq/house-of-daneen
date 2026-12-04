@@ -73,7 +73,7 @@ export default function CheckoutPage() {
     // Auto-fill saved customer profile from localStorage if returning
     if (typeof window !== "undefined") {
       try {
-        const savedProfile = localStorage.getItem("noomis_customer_profile");
+        const savedProfile = localStorage.getItem("daneen_customer_profile");
         if (savedProfile) {
           const parsed = JSON.parse(savedProfile);
           setFormData((prev) => ({
@@ -87,7 +87,7 @@ export default function CheckoutPage() {
     // Check first-purchase discount
     const hasPurchased =
       typeof window !== "undefined" &&
-      localStorage.getItem("noomis_has_purchased") === "true";
+      localStorage.getItem("daneen_has_purchased") === "true";
 
     if (appliedCoupon?.firstPurchaseOnly || appliedCoupon?.code === "NOOMI5") {
       removeCoupon();
@@ -123,8 +123,8 @@ export default function CheckoutPage() {
       verifyFirstPurchaseServer(cleanPhone, cleanEmail).then((isFirst) => {
         if (!isFirst) {
           try {
-            localStorage.setItem("noomis_has_purchased", "true");
-            if (cleanPhone) localStorage.setItem("noomis_customer_phone", cleanPhone);
+            localStorage.setItem("daneen_has_purchased", "true");
+            if (cleanPhone) localStorage.setItem("daneen_customer_phone", cleanPhone);
           } catch (e) {}
 
           if (appliedCoupon?.firstPurchaseOnly || appliedCoupon?.code === "NOOMI5") {
@@ -158,7 +158,7 @@ export default function CheckoutPage() {
         </p>
         <Link
           href="/products"
-          className="inline-block px-7 py-3 rounded-full bg-[#4A171C] text-[#FAF5EB] font-semibold text-xs tracking-wider uppercase shadow-md hover:bg-[#380F13] transition-all"
+          className="inline-block px-7 py-3 rounded-full bg-[#1A3122] text-[#EEDCC5] font-semibold text-xs tracking-wider uppercase shadow-md hover:bg-[#132419] transition-all"
         >
           Explore Collection
         </Link>
@@ -209,8 +209,8 @@ export default function CheckoutPage() {
       if (!isFirst) {
         removeCoupon();
         try {
-          localStorage.setItem("noomis_has_purchased", "true");
-          if (cleanPhone) localStorage.setItem("noomis_customer_phone", cleanPhone);
+          localStorage.setItem("daneen_has_purchased", "true");
+          if (cleanPhone) localStorage.setItem("daneen_customer_phone", cleanPhone);
         } catch (e) {}
 
         setIsSubmitting(false);
@@ -271,14 +271,14 @@ export default function CheckoutPage() {
       const logoUrl =
         typeof window !== "undefined"
           ? `${window.location.origin}/images/noomis-medallion.png`
-          : "https://noomiscouture.com/images/noomis-medallion.png";
+          : "https://daneen.store/images/noomis-medallion.png";
 
       // 3. Configure Razorpay Standard Checkout options
       const options = {
         key: orderData.key,
         amount: orderData.amount,
         currency: "INR",
-        name: "Noomi's Couture",
+        name: "House of Daneen",
         description: `Order #${orderNumber} (${items.length} item${items.length > 1 ? "s" : ""})`,
         image: logoUrl,
         order_id: orderData.id,
@@ -288,7 +288,7 @@ export default function CheckoutPage() {
           contact: cleanPhone.slice(-10),
         },
         theme: {
-          color: "#4A171C", // Royal Burgundy Wine
+          color: "#1A3122", // Royal Burgundy Wine
         },
         handler: async function (response: any) {
           try {
@@ -356,18 +356,18 @@ export default function CheckoutPage() {
             };
 
             try {
-              localStorage.setItem("noomis_customer_profile", JSON.stringify(formData));
-              localStorage.setItem("noomis_customer_phone", formData.phone);
-              localStorage.setItem("noomis_has_purchased", "true");
+              localStorage.setItem("daneen_customer_profile", JSON.stringify(formData));
+              localStorage.setItem("daneen_customer_phone", formData.phone);
+              localStorage.setItem("daneen_has_purchased", "true");
               markCustomerAsPurchased(formData.phone);
 
-              const prevOrdersStr = localStorage.getItem("noomis_placed_orders");
+              const prevOrdersStr = localStorage.getItem("daneen_placed_orders");
               const prevOrders = prevOrdersStr ? JSON.parse(prevOrdersStr) : [];
               const updatedOrders = [
                 orderRecord,
                 ...prevOrders.filter((o: any) => o.orderNumber !== orderNumber),
               ];
-              localStorage.setItem("noomis_placed_orders", JSON.stringify(updatedOrders));
+              localStorage.setItem("daneen_placed_orders", JSON.stringify(updatedOrders));
             } catch (storageErr) {
               console.warn("Could not save to localStorage:", storageErr);
             }
@@ -413,13 +413,13 @@ export default function CheckoutPage() {
         strategy="afterInteractive"
       />
 
-      <div className="min-h-screen bg-[#FAF7F2] text-[#240A0D]">
+      <div className="min-h-screen bg-[#FAF7F2] text-[#1A3122]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
           {/* Breadcrumb Navigation */}
-          <div className="flex items-center justify-between mb-8 pb-4 border-b border-[#EADBBE]">
+          <div className="flex items-center justify-between mb-8 pb-4 border-b border-[#DDD5C7]">
             <Link
               href="/cart"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-stone-600 hover:text-[#4A171C] transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-stone-600 hover:text-[#1A3122] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Bag</span>
@@ -433,19 +433,19 @@ export default function CheckoutPage() {
           </div>
 
           {/* Luxury Brand Trust Banner */}
-          <div className="mb-8 p-4 bg-[#FAF6EF] rounded-2xl border border-[#EADBBE] flex flex-wrap items-center justify-between gap-4 text-xs">
-            <div className="flex items-center gap-2 text-[#4A171C] font-bold">
-              <Sparkles className="w-4 h-4 text-[#C5A059]" />
+          <div className="mb-8 p-4 bg-[#FAF6EF] rounded-2xl border border-[#DDD5C7] flex flex-wrap items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-2 text-[#1A3122] font-bold">
+              <Sparkles className="w-4 h-4 text-[#C2A265]" />
               <span className="font-editorial text-sm tracking-wide">
-                Noomi&apos;s Couture • Everyday Luxury Jewellery
+                House of Daneen • Everyday Luxury Jewellery
               </span>
             </div>
             <div className="flex items-center gap-4 text-stone-600 text-[11px]">
               <span className="flex items-center gap-1 font-medium">
-                <PackageCheck className="w-3.5 h-3.5 text-[#4A171C]" /> Pan-India Express Delivery
+                <PackageCheck className="w-3.5 h-3.5 text-[#1A3122]" /> Pan-India Express Delivery
               </span>
               <span className="flex items-center gap-1 font-medium">
-                <Video className="w-3.5 h-3.5 text-[#4A171C]" /> 360° Unboxing Video 📦
+                <Video className="w-3.5 h-3.5 text-[#1A3122]" /> 360° Unboxing Video 📦
               </span>
               <span className="flex items-center gap-1 font-medium text-emerald-700">
                 <ShieldCheck className="w-3.5 h-3.5" /> 100% Anti-Tarnish &amp; Skin Safe
@@ -457,11 +457,11 @@ export default function CheckoutPage() {
             {/* Left Column: Delivery Details & Payment */}
             <div className="lg:col-span-7 space-y-6">
               {/* Step 1: Shipping Details */}
-              <div className="bg-[#FFFDF9] p-6 sm:p-8 rounded-2xl border border-[#EADBBE] shadow-xs space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-[#EADBBE]">
+              <div className="bg-[#FAF7F2] p-6 sm:p-8 rounded-2xl border border-[#DDD5C7] shadow-xs space-y-5">
+                <div className="flex items-center justify-between pb-3 border-b border-[#DDD5C7]">
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-5 h-5 text-[#4A171C]" />
-                    <h3 className="text-sm font-bold text-[#4A171C] uppercase tracking-wider font-editorial">
+                    <MapPin className="w-5 h-5 text-[#1A3122]" />
+                    <h3 className="text-sm font-bold text-[#1A3122] uppercase tracking-wider font-editorial">
                       1. Delivery Address (Pan-India)
                     </h3>
                   </div>
@@ -482,7 +482,7 @@ export default function CheckoutPage() {
                     placeholder="e.g. Ananya Sharma"
                     value={formData.fullName}
                     onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none"
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none"
                   />
                 </div>
 
@@ -490,7 +490,7 @@ export default function CheckoutPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-stone-700 flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5 text-[#4A171C]" />
+                      <Phone className="w-3.5 h-3.5 text-[#1A3122]" />
                       <span>Mobile Number (10 Digits) *</span>
                     </label>
                     <input
@@ -500,7 +500,7 @@ export default function CheckoutPage() {
                       maxLength={10}
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, "") })}
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none font-medium"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none font-medium"
                     />
                   </div>
 
@@ -514,7 +514,7 @@ export default function CheckoutPage() {
                       placeholder="e.g. ananya@gmail.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none"
                     />
                   </div>
                 </div>
@@ -534,7 +534,7 @@ export default function CheckoutPage() {
                     maxLength={10}
                     value={formData.altPhone}
                     onChange={(e) => setFormData({ ...formData, altPhone: e.target.value.replace(/\D/g, "") })}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none"
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none"
                   />
                 </div>
 
@@ -549,7 +549,7 @@ export default function CheckoutPage() {
                     placeholder="e.g. Flat 402, Lotus Heights, MG Road"
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none resize-none"
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none resize-none"
                   />
                 </div>
 
@@ -563,7 +563,7 @@ export default function CheckoutPage() {
                       placeholder="e.g. Kochi"
                       value={formData.city}
                       onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none"
                     />
                   </div>
 
@@ -576,7 +576,7 @@ export default function CheckoutPage() {
                         setFormData({ ...formData, state: val });
                         useCartStore.getState().setShippingState(val);
                       }}
-                      className="w-full px-3 py-2.5 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none"
+                      className="w-full px-3 py-2.5 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none"
                     >
                       {INDIAN_STATES.map((st) => (
                         <option key={st} value={st}>
@@ -595,7 +595,7 @@ export default function CheckoutPage() {
                       placeholder="e.g. 682001"
                       value={formData.postalCode}
                       onChange={(e) => setFormData({ ...formData, postalCode: e.target.value.replace(/\D/g, "") })}
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none font-medium"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none font-medium"
                     />
                   </div>
                 </div>
@@ -610,17 +610,17 @@ export default function CheckoutPage() {
                     placeholder="e.g. Leave package with security if unavailable"
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none"
+                    className="w-full px-3.5 py-2 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none"
                   />
                 </div>
               </div>
 
               {/* Step 2: Payment Method Card */}
-              <div className="bg-[#FFFDF9] p-6 sm:p-8 rounded-2xl border border-[#EADBBE] shadow-xs space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#EADBBE]">
+              <div className="bg-[#FAF7F2] p-6 sm:p-8 rounded-2xl border border-[#DDD5C7] shadow-xs space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#DDD5C7]">
                   <div className="flex items-center gap-2">
-                    <CreditCard className="w-5 h-5 text-[#4A171C]" />
-                    <h3 className="text-sm font-bold text-[#4A171C] uppercase tracking-wider font-editorial">
+                    <CreditCard className="w-5 h-5 text-[#1A3122]" />
+                    <h3 className="text-sm font-bold text-[#1A3122] uppercase tracking-wider font-editorial">
                       2. Payment Method
                     </h3>
                   </div>
@@ -630,17 +630,17 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Razorpay Gateway Pill */}
-                <div className="p-4 rounded-xl border-2 border-[#4A171C] bg-[#FAF6EF] flex flex-col gap-2">
+                <div className="p-4 rounded-xl border-2 border-[#1A3122] bg-[#FAF6EF] flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-4 h-4 rounded-full bg-[#4A171C] flex items-center justify-center">
+                      <div className="w-4 h-4 rounded-full bg-[#1A3122] flex items-center justify-center">
                         <div className="w-1.5 h-1.5 rounded-full bg-white" />
                       </div>
-                      <span className="text-xs font-bold text-[#240A0D]">
+                      <span className="text-xs font-bold text-[#1A3122]">
                         Razorpay Secure Payment Gateway (UPI • Cards • NetBanking • Wallets)
                       </span>
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#4A171C] bg-[#4A171C]/10 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#1A3122] bg-[#1A3122]/10 px-2 py-0.5 rounded-full">
                       Verified
                     </span>
                   </div>
@@ -654,9 +654,9 @@ export default function CheckoutPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-4 rounded-xl bg-[#4A171C] hover:bg-[#380F13] text-[#FAF5EB] font-bold text-sm tracking-wide shadow-lg hover:shadow-xl active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer border border-[#D4AF37]/30"
+                    className="w-full py-4 rounded-xl bg-[#1A3122] hover:bg-[#132419] text-[#EEDCC5] font-bold text-sm tracking-wide shadow-lg hover:shadow-xl active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer border border-[#C2A265]/30"
                   >
-                    <Lock className="w-4 h-4 text-[#D4AF37]" />
+                    <Lock className="w-4 h-4 text-[#C2A265]" />
                     <span>
                       {isSubmitting
                         ? "Connecting to Razorpay..."
@@ -673,32 +673,32 @@ export default function CheckoutPage() {
             {/* Right Column: Order Summary & Coupon */}
             <div className="lg:col-span-5 space-y-6">
               {/* Items in Bag */}
-              <div className="bg-[#FFFDF9] p-6 rounded-2xl border border-[#EADBBE] shadow-xs space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#EADBBE]">
-                  <h3 className="text-sm font-bold text-[#4A171C] uppercase tracking-wider font-editorial">
+              <div className="bg-[#FAF7F2] p-6 rounded-2xl border border-[#DDD5C7] shadow-xs space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#DDD5C7]">
+                  <h3 className="text-sm font-bold text-[#1A3122] uppercase tracking-wider font-editorial">
                     Order Summary ({items.reduce((s, i) => s + i.quantity, 0)})
                   </h3>
-                  <Link href="/cart" className="text-xs text-[#4A171C] font-semibold hover:underline">
+                  <Link href="/cart" className="text-xs text-[#1A3122] font-semibold hover:underline">
                     Edit
                   </Link>
                 </div>
 
                 {/* Item List */}
-                <div className="divide-y divide-[#EADBBE]/50 max-h-72 overflow-y-auto no-scrollbar pr-1 space-y-2">
+                <div className="divide-y divide-[#DDD5C7]/50 max-h-72 overflow-y-auto no-scrollbar pr-1 space-y-2">
                   {items.map((item) => (
                     <div key={item.id} className="pt-2 flex items-center gap-3">
-                      <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-[#EADBBE] flex-shrink-0 bg-stone-100">
+                      <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-[#DDD5C7] flex-shrink-0 bg-stone-100">
                         <img
                           src={item.image}
                           alt={item.title}
                           className="w-full h-full object-cover"
                         />
-                        <span className="absolute top-0 right-0 bg-[#4A171C] text-white text-[10px] font-bold w-4 h-4 rounded-bl-lg flex items-center justify-center">
+                        <span className="absolute top-0 right-0 bg-[#1A3122] text-white text-[10px] font-bold w-4 h-4 rounded-bl-lg flex items-center justify-center">
                           {item.quantity}
                         </span>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-[#240A0D] truncate">
+                        <p className="text-xs font-semibold text-[#1A3122] truncate">
                           {item.title}
                         </p>
                         {item.selectedVariant && (
@@ -706,7 +706,7 @@ export default function CheckoutPage() {
                             {item.selectedVariant.name || (item.selectedVariant as any).title}
                           </p>
                         )}
-                        <p className="text-xs font-bold text-[#4A171C] mt-0.5">
+                        <p className="text-xs font-bold text-[#1A3122] mt-0.5">
                           {formatPrice(item.price * item.quantity)}
                         </p>
                       </div>
@@ -715,7 +715,7 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Coupon Code Input */}
-                <div className="pt-3 border-t border-[#EADBBE]">
+                <div className="pt-3 border-t border-[#DDD5C7]">
                   {appliedCoupon ? (
                     <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
                       <div className="flex items-center gap-1.5 text-emerald-800">
@@ -739,12 +739,12 @@ export default function CheckoutPage() {
                           placeholder="Promo code"
                           value={couponCode}
                           onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                          className="flex-1 px-3 py-2 text-xs rounded-xl bg-white border border-[#EADBBE] focus:ring-1 focus:ring-[#4A171C] outline-none uppercase"
+                          className="flex-1 px-3 py-2 text-xs rounded-xl bg-white border border-[#DDD5C7] focus:ring-1 focus:ring-[#1A3122] outline-none uppercase"
                         />
                         <button
                           type="button"
                           onClick={handleApplyCoupon}
-                          className="px-4 py-2 rounded-xl bg-[#4A171C] text-[#FAF5EB] text-xs font-bold hover:bg-[#380F13] transition-colors"
+                          className="px-4 py-2 rounded-xl bg-[#1A3122] text-[#EEDCC5] text-xs font-bold hover:bg-[#132419] transition-colors"
                         >
                           Apply
                         </button>
@@ -763,7 +763,7 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Financial Summary */}
-                <div className="pt-3 border-t border-[#EADBBE] space-y-2 text-xs">
+                <div className="pt-3 border-t border-[#DDD5C7] space-y-2 text-xs">
                   <div className="flex justify-between text-stone-600">
                     <span>Subtotal</span>
                     <span>{formatPrice(subtotal)}</span>
@@ -796,7 +796,7 @@ export default function CheckoutPage() {
                     </div>
                   )}
 
-                  <div className="flex justify-between text-base font-bold text-[#4A171C] pt-2 border-t border-[#EADBBE]">
+                  <div className="flex justify-between text-base font-bold text-[#1A3122] pt-2 border-t border-[#DDD5C7]">
                     <span>Total Amount</span>
                     <span>{formatPrice(grandTotal)}</span>
                   </div>
@@ -804,10 +804,10 @@ export default function CheckoutPage() {
               </div>
 
               {/* Guarantees & Policy Links */}
-              <div className="bg-[#FAF6EF] p-5 rounded-2xl border border-[#EADBBE] space-y-3 text-xs text-stone-600">
-                <div className="flex items-center gap-2 font-bold text-[#4A171C]">
-                  <ShieldCheck className="w-4 h-4 text-[#C5A059]" />
-                  <span>The Noomi&apos;s Couture Promise</span>
+              <div className="bg-[#FAF6EF] p-5 rounded-2xl border border-[#DDD5C7] space-y-3 text-xs text-stone-600">
+                <div className="flex items-center gap-2 font-bold text-[#1A3122]">
+                  <ShieldCheck className="w-4 h-4 text-[#C2A265]" />
+                  <span>The House of Daneen Promise</span>
                 </div>
                 <ul className="space-y-1.5 text-[11px] leading-relaxed">
                   <li>• Handcrafted 316L Stainless Steel with 18K Gold Plating</li>
@@ -815,7 +815,7 @@ export default function CheckoutPage() {
                   <li>• Pan-India express dispatch within 24-48 hours via DTDC / India Post</li>
                   <li>• 360° unboxing video verification for full customer protection</li>
                 </ul>
-                <div className="pt-2 border-t border-[#EADBBE] flex flex-wrap gap-2 text-[10px] text-[#4A171C] font-semibold">
+                <div className="pt-2 border-t border-[#DDD5C7] flex flex-wrap gap-2 text-[10px] text-[#1A3122] font-semibold">
                   <button
                     type="button"
                     onClick={() => setPolicyModalTab("shipping")}

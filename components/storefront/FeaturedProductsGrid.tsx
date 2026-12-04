@@ -101,18 +101,18 @@ export function FeaturedProductsGrid() {
   }, [products, signatureCoutureIds, activeTab]);
 
   return (
-    <section id="featured-products" className="w-full py-12 sm:py-16 md:py-20 bg-[#FAF7F2] border-b border-[#EADBBE]/50">
+    <section id="featured-products" className="w-full py-12 sm:py-16 md:py-20 bg-[#F4EFE6] border-b border-[#DDD5C7]/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         {/* Section Header */}
         <ScrollReveal variant="fade-up">
           <div className="text-center space-y-2 max-w-2xl mx-auto">
-            <span className="text-[10px] sm:text-xs uppercase tracking-[0.25em] text-[#AF8A4A] font-semibold block">
-              SIGNATURE COUTURE
+            <span className="text-[10px] sm:text-xs uppercase tracking-[0.25em] text-[#7A8060] font-semibold block">
+              CURATED PIECES
             </span>
-            <h2 className="font-editorial text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-[#4A171C]">
+            <h2 className="font-editorial text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-[#1A3122]">
               Featured &amp; Best Sellers
             </h2>
-            <div className="w-12 h-0.5 bg-[#C5A059] mx-auto mt-2 rounded-full" />
+            <div className="w-12 h-0.5 bg-[#C2A265] mx-auto mt-2 rounded-full" />
           </div>
         </ScrollReveal>
 
@@ -123,11 +123,11 @@ export function FeaturedProductsGrid() {
               onClick={() => setActiveTab("all")}
               className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full text-xs font-semibold tracking-wider uppercase transition-all duration-300 ${
                 activeTab === "all"
-                  ? "bg-[#4A171C] text-[#FAF5EB] shadow-md border border-[#4A171C]"
-                  : "bg-[#FFFDF9] text-stone-600 hover:text-[#4A171C] hover:bg-[#F0E6D2]/60 border border-[#EADBBE]"
+                  ? "bg-[#1A3122] text-[#EEDCC5] shadow-md border border-[#1A3122]"
+                  : "bg-[#FAF7F2] text-[#1A3122]/70 hover:text-[#1A3122] hover:bg-[#EEDCC5]/40 border border-[#DDD5C7]"
               }`}
             >
-              <Award className="w-3.5 h-3.5 text-[#C5A059]" />
+              <Award className="w-3.5 h-3.5 text-[#C2A265]" />
               <span>All Top Picks</span>
             </button>
 
@@ -135,11 +135,11 @@ export function FeaturedProductsGrid() {
               onClick={() => setActiveTab("featured")}
               className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full text-xs font-semibold tracking-wider uppercase transition-all duration-300 ${
                 activeTab === "featured"
-                  ? "bg-[#4A171C] text-[#FAF5EB] shadow-md border border-[#4A171C]"
-                  : "bg-[#FFFDF9] text-stone-600 hover:text-[#4A171C] hover:bg-[#F0E6D2]/60 border border-[#EADBBE]"
+                  ? "bg-[#1A3122] text-[#EEDCC5] shadow-md border border-[#1A3122]"
+                  : "bg-[#FAF7F2] text-[#1A3122]/70 hover:text-[#1A3122] hover:bg-[#EEDCC5]/40 border border-[#DDD5C7]"
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
+              <Sparkles className="w-3.5 h-3.5 text-[#C2A265]" />
               <span>Featured</span>
             </button>
 
@@ -147,11 +147,11 @@ export function FeaturedProductsGrid() {
               onClick={() => setActiveTab("bestseller")}
               className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full text-xs font-semibold tracking-wider uppercase transition-all duration-300 ${
                 activeTab === "bestseller"
-                  ? "bg-[#4A171C] text-[#FAF5EB] shadow-md border border-[#4A171C]"
-                  : "bg-[#FFFDF9] text-stone-600 hover:text-[#4A171C] hover:bg-[#F0E6D2]/60 border border-[#EADBBE]"
+                  ? "bg-[#1A3122] text-[#EEDCC5] shadow-md border border-[#1A3122]"
+                  : "bg-[#FAF7F2] text-[#1A3122]/70 hover:text-[#1A3122] hover:bg-[#EEDCC5]/40 border border-[#DDD5C7]"
               }`}
             >
-              <Flame className="w-3.5 h-3.5 text-[#C5A059]" />
+              <Flame className="w-3.5 h-3.5 text-[#C2A265]" />
               <span>Best Sellers</span>
             </button>
           </div>
@@ -176,10 +176,10 @@ export function FeaturedProductsGrid() {
           <div className="text-center pt-2 sm:pt-4">
             <Link
               href="/products"
-              className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-[#4A171C] text-[#FAF5EB] hover:bg-[#381014] hover:shadow-xl font-semibold text-xs tracking-widest uppercase transition-all shadow-md group border border-[#D4AF37]/40"
+              className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-[#1A3122] text-[#EEDCC5] hover:bg-[#132419] hover:shadow-xl font-semibold text-xs tracking-widest uppercase transition-all shadow-md group border border-[#C2A265]/40"
             >
               <span>Explore All Pieces {products.length > 0 ? `(${products.length})` : ""}</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform text-[#D4AF37]" />
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform text-[#C2A265]" />
             </Link>
           </div>
         </ScrollReveal>

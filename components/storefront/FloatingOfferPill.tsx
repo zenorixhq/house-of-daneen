@@ -16,7 +16,7 @@ export function FloatingOfferPill() {
     setMounted(true);
     // Check if user previously minimized
     try {
-      const saved = sessionStorage.getItem("noomis_offer_minimized");
+      const saved = sessionStorage.getItem("daneen_offer_minimized");
       if (saved === "true") setMinimized(true);
     } catch {}
   }, []);
@@ -41,7 +41,7 @@ export function FloatingOfferPill() {
     const nextState = !minimized;
     setMinimized(nextState);
     try {
-      sessionStorage.setItem("noomis_offer_minimized", String(nextState));
+      sessionStorage.setItem("daneen_offer_minimized", String(nextState));
     } catch {}
   };
 
@@ -54,20 +54,20 @@ export function FloatingOfferPill() {
         /* Minimized Floating Offer Pill */
         <button
           onClick={handleToggleMinimize}
-          className="flex items-center gap-2 px-3 py-2 rounded-full bg-[#4A171C] text-[#FAF5EB] border border-[#C5A059] shadow-[0_8px_24px_rgba(74,23,28,0.35)] hover:scale-105 active:scale-95 transition-all duration-200 group"
+          className="flex items-center gap-2 px-3 py-2 rounded-full bg-[#1A3122] text-[#EEDCC5] border border-[#C2A265] shadow-[0_8px_24px_rgba(74,23,28,0.35)] hover:scale-105 active:scale-95 transition-all duration-200 group"
           title="Click to view offers"
         >
-          <Gift className="w-4 h-4 text-[#C5A059] animate-pulse" />
+          <Gift className="w-4 h-4 text-[#C2A265] animate-pulse" />
           <span className="text-[11px] font-bold tracking-wider uppercase text-[#F7EEDD]">
             Special Offer + Free Delivery
           </span>
-          <span className="w-2 h-2 rounded-full bg-[#C5A059] animate-ping ml-0.5" />
+          <span className="w-2 h-2 rounded-full bg-[#C2A265] animate-ping ml-0.5" />
         </button>
       ) : (
         /* Expanded Luxury Offer Card / Pill */
-        <div className="relative rounded-2xl bg-gradient-to-br from-[#4A171C] via-[#380F13] to-[#25080C] text-[#FAF5EB] border border-[#C5A059]/70 shadow-[0_12px_32px_rgba(74,23,28,0.45)] p-3 sm:p-3.5 backdrop-blur-md">
+        <div className="relative rounded-2xl bg-gradient-to-br from-[#1A3122] via-[#132419] to-[#25080C] text-[#EEDCC5] border border-[#C2A265]/70 shadow-[0_12px_32px_rgba(74,23,28,0.45)] p-3 sm:p-3.5 backdrop-blur-md">
           {/* Subtle gold shimmer line at top */}
-          <div className="absolute top-0 left-6 right-6 h-[1.5px] bg-gradient-to-r from-transparent via-[#C5A059] to-transparent opacity-70" />
+          <div className="absolute top-0 left-6 right-6 h-[1.5px] bg-gradient-to-r from-transparent via-[#C2A265] to-transparent opacity-70" />
 
           {/* Dismiss / Minimize button */}
           <button
@@ -81,8 +81,8 @@ export function FloatingOfferPill() {
 
           <div className="flex items-start gap-2.5 sm:gap-3 pr-5">
             {/* Gift Icon Badge */}
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#C5A059]/20 border border-[#C5A059]/60 flex items-center justify-center shrink-0 mt-0.5 shadow-inner">
-              <Gift className="w-4 h-4 text-[#C5A059]" />
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#C2A265]/20 border border-[#C2A265]/60 flex items-center justify-center shrink-0 mt-0.5 shadow-inner">
+              <Gift className="w-4 h-4 text-[#C2A265]" />
             </div>
 
             {/* Offer Texts */}
@@ -91,14 +91,14 @@ export function FloatingOfferPill() {
                 <span className="text-xs sm:text-[13px] font-bold text-white tracking-wide">
                   10% OFF on Orders &gt; ₹1499
                 </span>
-                <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-[#C5A059] text-[#1C1917]">
+                <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-[#C2A265] text-[#1C1917]">
                   Special
                 </span>
               </div>
 
               {/* Free delivery line */}
-              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#EADBBE] font-medium">
-                <Truck className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#DDD5C7] font-medium">
+                <Truck className="w-3.5 h-3.5 text-[#C2A265] shrink-0" />
                 <span>
                   Free Delivery Above <strong className="text-white">₹999</strong>
                 </span>
@@ -106,7 +106,7 @@ export function FloatingOfferPill() {
 
               {/* Coupon Code Pill & Copy Button */}
               <div className="pt-1.5 flex items-center gap-2">
-                <div className="px-2 py-0.5 rounded bg-black/40 border border-[#C5A059]/40 font-mono text-[11px] font-bold tracking-widest text-[#F7EEDD]">
+                <div className="px-2 py-0.5 rounded bg-black/40 border border-[#C2A265]/40 font-mono text-[11px] font-bold tracking-widest text-[#F7EEDD]">
                   CONFIDENCE10
                 </div>
 
@@ -115,7 +115,7 @@ export function FloatingOfferPill() {
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider transition-all duration-200 active:scale-95 shadow-sm ${
                     copied
                       ? "bg-emerald-600 text-white"
-                      : "bg-[#C5A059] hover:bg-[#D5B069] text-[#1C1917]"
+                      : "bg-[#C2A265] hover:bg-[#D5B069] text-[#1C1917]"
                   }`}
                 >
                   {copied ? (

@@ -73,7 +73,7 @@ export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<Order[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("noomis_admin_orders");
+        const cached = sessionStorage.getItem("daneen_admin_orders");
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -106,13 +106,13 @@ export default function AdminDashboardPage() {
   const [categoriesList, setCategoriesList] = useState<Category[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("noomis_categories");
+        const cached = sessionStorage.getItem("daneen_categories");
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0 && !parsed.some((c: any) => c.image?.includes("photo-1573408301185"))) {
             return parsed;
           }
-          sessionStorage.removeItem("noomis_categories");
+          sessionStorage.removeItem("daneen_categories");
         }
       } catch (e) {}
     }
@@ -151,7 +151,7 @@ export default function AdminDashboardPage() {
   const [reviewsList, setReviewsList] = useState<any[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("noomis_admin_reviews");
+        const cached = sessionStorage.getItem("daneen_admin_reviews");
         if (cached) return JSON.parse(cached);
       } catch (e) {}
     }
@@ -160,7 +160,7 @@ export default function AdminDashboardPage() {
   const [videosList, setVideosList] = useState<any[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("noomis_admin_videos");
+        const cached = sessionStorage.getItem("daneen_admin_videos");
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && !parsed.some((v: any) => v.poster?.includes("photo-1611591475806-039775089201"))) {
@@ -174,7 +174,7 @@ export default function AdminDashboardPage() {
   const [feedbackScreenshotsList, setFeedbackScreenshotsList] = useState<any[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("noomis_admin_screenshots");
+        const cached = sessionStorage.getItem("daneen_admin_screenshots");
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && !parsed.some((s: any) => s.imageUrl?.includes("photo-1611591475806-039775089201"))) {
@@ -188,7 +188,7 @@ export default function AdminDashboardPage() {
   const [instagramVideosList, setInstagramVideosList] = useState<any[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("noomis_admin_instavideos");
+        const cached = sessionStorage.getItem("daneen_admin_instavideos");
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && !parsed.some((v: any) => v.poster?.includes("photo-1611591475806-039775089201"))) {
@@ -226,7 +226,7 @@ export default function AdminDashboardPage() {
 
   const [instaVideoForm, setInstaVideoForm] = useState({
     title: "Jewelry Styling Reel",
-    handle: "@noomi_s_couture",
+    handle: "@houseofdaneen",
     caption: "",
     videoUrl: "",
     poster: "",
@@ -298,7 +298,7 @@ export default function AdminDashboardPage() {
       .then((data) => {
         if (Array.isArray(data.reviews)) {
           setReviewsList(data.reviews);
-          try { sessionStorage.setItem("noomis_admin_reviews", JSON.stringify(data.reviews)); } catch (e) {}
+          try { sessionStorage.setItem("daneen_admin_reviews", JSON.stringify(data.reviews)); } catch (e) {}
         }
         if (Array.isArray(data.videoReels)) {
           const cleanVideos = data.videoReels.map((v: any) => ({
@@ -308,7 +308,7 @@ export default function AdminDashboardPage() {
               : v.poster,
           }));
           setVideosList(cleanVideos);
-          try { sessionStorage.setItem("noomis_admin_videos", JSON.stringify(cleanVideos)); } catch (e) {}
+          try { sessionStorage.setItem("daneen_admin_videos", JSON.stringify(cleanVideos)); } catch (e) {}
         }
         if (Array.isArray(data.feedbackScreenshots)) {
           const cleanScreenshots = data.feedbackScreenshots.map((s: any) => {
@@ -319,17 +319,17 @@ export default function AdminDashboardPage() {
             return { ...s, imageUrl: img };
           });
           setFeedbackScreenshotsList(cleanScreenshots);
-          try { sessionStorage.setItem("noomis_admin_screenshots", JSON.stringify(cleanScreenshots)); } catch (e) {}
+          try { sessionStorage.setItem("daneen_admin_screenshots", JSON.stringify(cleanScreenshots)); } catch (e) {}
         }
         if (Array.isArray(data.instagramVideos)) {
           const cleanInsta = data.instagramVideos
             .filter((v: any) => !String(v.id || "").startsWith("fth-panel-") && v.id !== "insta-1" && v.id !== "insta-2")
             .map((v: any) => ({
               ...v,
-              handle: (v.handle && !v.handle.toLowerCase().includes("alnaya") && !v.handle.toLowerCase().includes("gleam") && v.handle !== "@noomiscouture" && v.handle !== "@noomis.in") ? v.handle : "@noomi_s_couture",
-              caption: (v.caption || "").replace(/alnaya\.in/gi, "noomi_s_couture").replace(/gleamnest/gi, "noomi_s_couture").replace(/@noomiscouture/gi, "@noomi_s_couture").replace(/@noomis\.in/gi, "@noomi_s_couture").replace(/alnaya/gi, "Noomi's Couture"),
+              handle: (v.handle && !v.handle.toLowerCase().includes("alnaya") && !v.handle.toLowerCase().includes("gleam") && v.handle !== "@noomiscouture" && v.handle !== "@noomis.in") ? v.handle : "@houseofdaneen",
+              caption: (v.caption || "").replace(/alnaya\.in/gi, "houseofdaneen").replace(/gleamnest/gi, "houseofdaneen").replace(/@noomiscouture/gi, "@houseofdaneen").replace(/@noomis\.in/gi, "@houseofdaneen").replace(/alnaya/gi, "House of Daneen"),
               instagramLink: (v.instagramLink || "").includes("noomis.in") || (v.instagramLink || "").includes("noomiscouture") || (v.instagramLink || "").toLowerCase().includes("alnaya") || (v.instagramLink || "").toLowerCase().includes("gleam")
-                ? "https://www.instagram.com/noomi_s_couture?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"
+                ? "https://www.instagram.com/houseofdaneen?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"
                 : v.instagramLink,
               poster: (v.poster?.startsWith("data:image/webp")
                 ? "/uploads/images/charm-bangles-poster.jpg"
@@ -338,7 +338,7 @@ export default function AdminDashboardPage() {
                 : v.poster) || "/images/noomis-brand-card.png",
             }));
           setInstagramVideosList(cleanInsta);
-          try { sessionStorage.setItem("noomis_admin_instavideos", JSON.stringify(cleanInsta)); } catch (e) {}
+          try { sessionStorage.setItem("daneen_admin_instavideos", JSON.stringify(cleanInsta)); } catch (e) {}
         }
       })
       .catch((err) => console.error("Error fetching reviews:", err));
@@ -350,7 +350,7 @@ export default function AdminDashboardPage() {
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
           setCategoriesList(data);
-          try { sessionStorage.setItem("noomis_categories", JSON.stringify(data)); } catch (e) {}
+          try { sessionStorage.setItem("daneen_categories", JSON.stringify(data)); } catch (e) {}
         }
       })
       .catch((err) => console.error("Error fetching categories:", err));
@@ -359,7 +359,7 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     // Check if merchant is already authenticated
     if (typeof window !== "undefined") {
-      const auth = localStorage.getItem("noomis_admin_auth");
+      const auth = localStorage.getItem("daneen_admin_auth");
       if (auth === "true") {
         setIsAuthenticated(true);
       } else {
@@ -380,7 +380,7 @@ export default function AdminDashboardPage() {
       (cleanEmail === "admin@noomiscouture" || cleanEmail === "admin") &&
       (cleanPassword === "noomi@2026" || cleanPassword === "Noomi@2026")
     ) {
-      localStorage.setItem("noomis_admin_auth", "true");
+      localStorage.setItem("daneen_admin_auth", "true");
       setIsAuthenticated(true);
       setLoginError("");
     } else {
@@ -389,7 +389,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("noomis_admin_auth");
+    localStorage.removeItem("daneen_admin_auth");
     setIsAuthenticated(false);
     setLoginPassword("");
   };
@@ -406,7 +406,7 @@ export default function AdminDashboardPage() {
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
             setOrders(data);
-            try { sessionStorage.setItem("noomis_admin_orders", JSON.stringify(data)); } catch (e) {}
+            try { sessionStorage.setItem("daneen_admin_orders", JSON.stringify(data)); } catch (e) {}
           }
         })
         .catch((err) => console.error("Error fetching orders:", err));
@@ -984,7 +984,7 @@ export default function AdminDashboardPage() {
       }
       setIsReviewModalOpen(false);
       setReviewForm({ author: "", location: "Kerala, India", piece: "", rating: 5, quote: "" });
-      try { sessionStorage.removeItem("noomis_admin_reviews"); } catch (e) {}
+      try { sessionStorage.removeItem("daneen_admin_reviews"); } catch (e) {}
       fetchReviewsAndVideos();
     } catch (err: any) {
       alert(err.message || "Error adding review");
@@ -998,7 +998,7 @@ export default function AdminDashboardPage() {
     try {
       const updated = reviewsList.filter((r) => String(r.id) !== String(id));
       setReviewsList(updated);
-      try { sessionStorage.setItem("noomis_admin_reviews", JSON.stringify(updated)); } catch (e) {}
+      try { sessionStorage.setItem("daneen_admin_reviews", JSON.stringify(updated)); } catch (e) {}
 
       const res = await fetch(`/api/reviews?type=review&id=${encodeURIComponent(id)}`, { method: "DELETE" });
       const data = await res.json();
@@ -1090,7 +1090,7 @@ export default function AdminDashboardPage() {
         productSlug: "",
         productPrice: 150,
       });
-      try { sessionStorage.removeItem("noomis_admin_videos"); } catch (e) {}
+      try { sessionStorage.removeItem("daneen_admin_videos"); } catch (e) {}
       fetchReviewsAndVideos();
     } catch (err: any) {
       alert(err.message || "Error adding video reel");
@@ -1104,7 +1104,7 @@ export default function AdminDashboardPage() {
     try {
       const updated = videosList.filter((v) => String(v.id) !== String(id));
       setVideosList(updated);
-      try { sessionStorage.setItem("noomis_admin_videos", JSON.stringify(updated)); } catch (e) {}
+      try { sessionStorage.setItem("daneen_admin_videos", JSON.stringify(updated)); } catch (e) {}
 
       const res = await fetch(`/api/reviews?type=video&id=${encodeURIComponent(id)}`, { method: "DELETE" });
       const data = await res.json();
@@ -1165,7 +1165,7 @@ export default function AdminDashboardPage() {
         caption: "",
         date: "Verified Recent Buyer",
       });
-      try { sessionStorage.removeItem("noomis_admin_screenshots"); } catch (e) {}
+      try { sessionStorage.removeItem("daneen_admin_screenshots"); } catch (e) {}
       fetchReviewsAndVideos();
     } catch (err: any) {
       alert(err.message || "Error saving client feedback screenshot");
@@ -1179,7 +1179,7 @@ export default function AdminDashboardPage() {
     try {
       const updatedList = feedbackScreenshotsList.filter((s) => String(s.id) !== String(id));
       setFeedbackScreenshotsList(updatedList);
-      try { sessionStorage.setItem("noomis_admin_screenshots", JSON.stringify(updatedList)); } catch (e) {}
+      try { sessionStorage.setItem("daneen_admin_screenshots", JSON.stringify(updatedList)); } catch (e) {}
 
       const res = await fetch(`/api/reviews?type=screenshot&id=${encodeURIComponent(id)}`, { method: "DELETE" });
       const data = await res.json();
@@ -1221,7 +1221,7 @@ export default function AdminDashboardPage() {
             ? { ...v, videoUrl: publicUrl, ...(autoPosterUrl ? { poster: autoPosterUrl } : {}) }
             : v
         );
-        try { sessionStorage.setItem("noomis_admin_instavideos", JSON.stringify(updated)); } catch (e) {}
+        try { sessionStorage.setItem("daneen_admin_instavideos", JSON.stringify(updated)); } catch (e) {}
         return updated;
       });
 
@@ -1256,7 +1256,7 @@ export default function AdminDashboardPage() {
       // Update state locally
       setInstagramVideosList((prev) => {
         const updated = prev.map((v) => (String(v.id) === String(videoId) ? { ...v, poster: publicUrl } : v));
-        try { sessionStorage.setItem("noomis_admin_instavideos", JSON.stringify(updated)); } catch (e) {}
+        try { sessionStorage.setItem("daneen_admin_instavideos", JSON.stringify(updated)); } catch (e) {}
         return updated;
       });
 
@@ -1286,11 +1286,11 @@ export default function AdminDashboardPage() {
     setEditingInstaVideo(null);
     setInstaVideoForm({
       title: "",
-      handle: "@noomi_s_couture",
+      handle: "@houseofdaneen",
       caption: "",
       videoUrl: "",
       poster: "",
-      instagramLink: "https://www.instagram.com/noomi_s_couture?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr",
+      instagramLink: "https://www.instagram.com/houseofdaneen?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr",
     });
     setIsInstaVideoModalOpen(true);
   };
@@ -1299,7 +1299,7 @@ export default function AdminDashboardPage() {
     setEditingInstaVideo(video);
     setInstaVideoForm({
       title: video.title || "",
-      handle: video.handle || "@noomi_s_couture",
+      handle: video.handle || "@houseofdaneen",
       caption: video.caption || "",
       videoUrl: video.videoUrl || "",
       poster: video.poster || "",
@@ -1396,13 +1396,13 @@ export default function AdminDashboardPage() {
       setEditingInstaVideo(null);
       setInstaVideoForm({
         title: "Jewelry Styling Reel",
-        handle: "@noomi_s_couture",
+        handle: "@houseofdaneen",
         caption: "",
         videoUrl: "",
         poster: "",
         instagramLink: "",
       });
-      try { sessionStorage.removeItem("noomis_admin_instavideos"); } catch (e) {}
+      try { sessionStorage.removeItem("daneen_admin_instavideos"); } catch (e) {}
       fetchReviewsAndVideos();
     } catch (err: any) {
       alert(err.message || "Error saving Instagram video");
@@ -1416,7 +1416,7 @@ export default function AdminDashboardPage() {
     try {
       const updated = instagramVideosList.filter((v) => String(v.id) !== String(id));
       setInstagramVideosList(updated);
-      try { sessionStorage.setItem("noomis_admin_instavideos", JSON.stringify(updated)); } catch (e) {}
+      try { sessionStorage.setItem("daneen_admin_instavideos", JSON.stringify(updated)); } catch (e) {}
 
       const res = await fetch(`/api/reviews?type=instagramVideo&id=${encodeURIComponent(id)}`, { method: "DELETE" });
       const data = await res.json();
@@ -1504,7 +1504,7 @@ export default function AdminDashboardPage() {
     updated.sort((a, b) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
     setCategoriesList(updated);
     try {
-      sessionStorage.setItem("noomis_categories", JSON.stringify(updated));
+      sessionStorage.setItem("daneen_categories", JSON.stringify(updated));
       await fetch("/api/categories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1529,7 +1529,7 @@ export default function AdminDashboardPage() {
     const reordered = list.map((c, i) => ({ ...c, order: i + 1 }));
     setCategoriesList(reordered);
     try {
-      sessionStorage.setItem("noomis_categories", JSON.stringify(reordered));
+      sessionStorage.setItem("daneen_categories", JSON.stringify(reordered));
       await fetch("/api/categories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1574,12 +1574,12 @@ export default function AdminDashboardPage() {
         const data = await res.json();
         if (Array.isArray(data.categories)) {
           setCategoriesList(data.categories);
-          try { sessionStorage.setItem("noomis_categories", JSON.stringify(data.categories)); } catch (e) {}
+          try { sessionStorage.setItem("daneen_categories", JSON.stringify(data.categories)); } catch (e) {}
         } else {
           setCategoriesList((prev) => {
             const updated = prev.map((c) => (c.id === categoryForm.id ? { ...c, ...payload } : c));
             updated.sort((a, b) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
-            try { sessionStorage.setItem("noomis_categories", JSON.stringify(updated)); } catch (e) {}
+            try { sessionStorage.setItem("daneen_categories", JSON.stringify(updated)); } catch (e) {}
             return updated;
           });
         }
@@ -1592,12 +1592,12 @@ export default function AdminDashboardPage() {
         const data = await res.json();
         if (Array.isArray(data.categories)) {
           setCategoriesList(data.categories);
-          try { sessionStorage.setItem("noomis_categories", JSON.stringify(data.categories)); } catch (e) {}
+          try { sessionStorage.setItem("daneen_categories", JSON.stringify(data.categories)); } catch (e) {}
         } else {
           setCategoriesList((prev) => {
             const updated = [...prev, { ...payload, productCount: 0 }];
             updated.sort((a, b) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
-            try { sessionStorage.setItem("noomis_categories", JSON.stringify(updated)); } catch (e) {}
+            try { sessionStorage.setItem("daneen_categories", JSON.stringify(updated)); } catch (e) {}
             return updated;
           });
         }
@@ -1622,14 +1622,14 @@ export default function AdminDashboardPage() {
       const data = await res.json();
       if (Array.isArray(data.categories)) {
         setCategoriesList(data.categories);
-        try { sessionStorage.setItem("noomis_categories", JSON.stringify(data.categories)); } catch (e) {}
+        try { sessionStorage.setItem("daneen_categories", JSON.stringify(data.categories)); } catch (e) {}
         if (formState.category === catId && data.categories.length > 0) {
           setFormState((prev) => ({ ...prev, category: data.categories[0].slug }));
         }
       } else {
         setCategoriesList((prev) => {
           const updated = prev.filter((c) => c.id !== catId && c.slug !== catId);
-          try { sessionStorage.setItem("noomis_categories", JSON.stringify(updated)); } catch (e) {}
+          try { sessionStorage.setItem("daneen_categories", JSON.stringify(updated)); } catch (e) {}
           if (formState.category === catId && updated.length > 0) {
             setFormState((p) => ({ ...p, category: updated[0].slug }));
           }
@@ -2295,7 +2295,7 @@ export default function AdminDashboardPage() {
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
-            <Sparkles className="w-4 h-4 text-[#C5A059]" />
+            <Sparkles className="w-4 h-4 text-[#C2A265]" />
             <span>Categories ({categoriesList.length})</span>
           </button>
 
@@ -2355,7 +2355,7 @@ export default function AdminDashboardPage() {
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
-            <Star className="w-4 h-4 text-[#C5A059]" />
+            <Star className="w-4 h-4 text-[#C2A265]" />
             <span>Signature Couture ({signatureCoutureIds.length})</span>
           </button>
 
@@ -2461,7 +2461,7 @@ export default function AdminDashboardPage() {
                   onClick={() => setSelectedCategoryFilter("all")}
                   className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
                     selectedCategoryFilter === "all"
-                      ? "bg-[#4A171C] text-white shadow-xs"
+                      ? "bg-[#1A3122] text-white shadow-xs"
                       : "bg-muted/50 hover:bg-muted text-stone-600 hover:text-foreground border border-border/60"
                   }`}
                 >
@@ -2480,7 +2480,7 @@ export default function AdminDashboardPage() {
                       onClick={() => setSelectedCategoryFilter(cat.slug)}
                       className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
                         isActive
-                          ? "bg-[#4A171C] text-white shadow-xs"
+                          ? "bg-[#1A3122] text-white shadow-xs"
                           : "bg-muted/50 hover:bg-muted text-stone-600 hover:text-foreground border border-border/60"
                       }`}
                     >
@@ -2624,8 +2624,8 @@ export default function AdminDashboardPage() {
                             </span>
                           )}
                           {(signatureCoutureIds.includes(product.id) || product.inSignatureCouture) && (
-                            <span className="text-[10px] bg-[#C5A059]/20 text-[#8F7234] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 border border-[#C5A059]/40">
-                              <Star className="w-2.5 h-2.5 fill-[#C5A059] text-[#C5A059]" />
+                            <span className="text-[10px] bg-[#C2A265]/20 text-[#8F7234] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 border border-[#C2A265]/40">
+                              <Star className="w-2.5 h-2.5 fill-[#C2A265] text-[#C2A265]" />
                               Signature
                             </span>
                           )}
@@ -2640,7 +2640,7 @@ export default function AdminDashboardPage() {
                             }}
                             className={`px-2 py-1.5 rounded-md text-[11px] font-semibold border transition-colors flex items-center gap-1 ${
                               signatureCoutureIds.includes(product.id) || product.inSignatureCouture
-                                ? "bg-[#C5A059]/20 border-[#C5A059] text-[#8F7234] hover:bg-[#C5A059]/30"
+                                ? "bg-[#C2A265]/20 border-[#C2A265] text-[#8F7234] hover:bg-[#C2A265]/30"
                                 : "bg-muted/50 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                             }`}
                             title="Toggle Homepage Signature Couture showcase"
@@ -2648,7 +2648,7 @@ export default function AdminDashboardPage() {
                             <Star
                               className={`w-3 h-3 ${
                                 signatureCoutureIds.includes(product.id) || product.inSignatureCouture
-                                  ? "fill-[#C5A059] text-[#C5A059]"
+                                  ? "fill-[#C2A265] text-[#C2A265]"
                                   : ""
                               }`}
                             />
@@ -2927,7 +2927,7 @@ export default function AdminDashboardPage() {
                       rel="noreferrer"
                       className="text-primary hover:underline font-mono text-[11px]"
                     >
-                      @noomi_s_couture ↗
+                      @houseofdaneen ↗
                     </a>
                   </p>
                   <p>
@@ -2938,7 +2938,7 @@ export default function AdminDashboardPage() {
                       rel="noreferrer"
                       className="text-primary hover:underline font-mono text-[11px]"
                     >
-                      Noomi's Couture Official Page ↗
+                      House of Daneen Official Page ↗
                     </a>
                   </p>
                   <p>
@@ -3232,7 +3232,7 @@ export default function AdminDashboardPage() {
 
                           <div>
                             <p className="text-xs font-bold line-clamp-1 text-white">{video.title}</p>
-                            <p className="text-[10px] text-white/80">{video.handle && !video.handle.toLowerCase().includes("alnaya") && !video.handle.toLowerCase().includes("gleam") && video.handle !== "@noomiscouture" && video.handle !== "@noomis.in" ? video.handle : "@noomi_s_couture"}</p>
+                            <p className="text-[10px] text-white/80">{video.handle && !video.handle.toLowerCase().includes("alnaya") && !video.handle.toLowerCase().includes("gleam") && video.handle !== "@noomiscouture" && video.handle !== "@noomis.in" ? video.handle : "@houseofdaneen"}</p>
                           </div>
                         </div>
                       </div>
@@ -3240,14 +3240,14 @@ export default function AdminDashboardPage() {
                       <div className="p-3 bg-card border-t border-border flex flex-col justify-between flex-1 gap-2">
                         {video.caption && (
                           <p className="text-[11px] text-muted-foreground line-clamp-2">
-                            {video.caption?.replace(/alnaya\.in/gi, "noomi_s_couture").replace(/gleamnest/gi, "noomi_s_couture").replace(/@noomiscouture/gi, "@noomi_s_couture").replace(/@noomis\.in/gi, "@noomi_s_couture").replace(/alnaya/gi, "Noomi's Couture")}
+                            {video.caption?.replace(/alnaya\.in/gi, "houseofdaneen").replace(/gleamnest/gi, "houseofdaneen").replace(/@noomiscouture/gi, "@houseofdaneen").replace(/@noomis\.in/gi, "@houseofdaneen").replace(/alnaya/gi, "House of Daneen")}
                           </p>
                         )}
 
                         <div className="pt-2 border-t border-border/60 flex items-center justify-between">
                           <a
                             href={(video.instagramLink || video.videoUrl)?.includes("noomis.in") || (video.instagramLink || video.videoUrl)?.includes("noomiscouture") || (video.instagramLink || video.videoUrl)?.toLowerCase().includes("alnaya") || (video.instagramLink || video.videoUrl)?.toLowerCase().includes("gleam")
-                              ? "https://www.instagram.com/noomi_s_couture?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"
+                              ? "https://www.instagram.com/houseofdaneen?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"
                               : (video.instagramLink || video.videoUrl)}
                             target="_blank"
                             rel="noreferrer"
@@ -3426,7 +3426,7 @@ export default function AdminDashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
               <div>
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#C5A059]" />
+                  <Sparkles className="w-4 h-4 text-[#C2A265]" />
                   <h3 className="text-base font-bold text-foreground">
                     Store Categories & Collections ({categoriesList.length})
                   </h3>
@@ -3506,7 +3506,7 @@ export default function AdminDashboardPage() {
                         }`}
                         title="Upload a new photo for this collection card"
                       >
-                        <Camera className="w-3.5 h-3.5 text-[#C5A059]" />
+                        <Camera className="w-3.5 h-3.5 text-[#C2A265]" />
                         <span>Change Card Image</span>
                       </label>
                       <input
@@ -3526,7 +3526,7 @@ export default function AdminDashboardPage() {
                     {/* Uploading progress indicator */}
                     {updatingCatId === cat.id && (
                       <div className="absolute inset-0 bg-black/75 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center z-10">
-                        <Clock className="w-6 h-6 text-[#C5A059] animate-spin mb-2" />
+                        <Clock className="w-6 h-6 text-[#C2A265] animate-spin mb-2" />
                         <span className="text-xs font-bold text-white">Uploading &amp; Saving...</span>
                         <span className="text-[10px] text-white/70 mt-1">Updating cloud storage</span>
                       </div>
@@ -3534,7 +3534,7 @@ export default function AdminDashboardPage() {
 
                     {/* Text Preview Overlay matching storefront */}
                     <div className="absolute bottom-3 left-3 right-3 text-white pointer-events-none">
-                      <p className="text-[11px] uppercase tracking-widest text-[#EADBBE] font-semibold drop-shadow">
+                      <p className="text-[11px] uppercase tracking-widest text-[#DDD5C7] font-semibold drop-shadow">
                         Collection
                       </p>
                       <h4 className="text-base sm:text-lg font-bold leading-tight font-serif text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
@@ -3650,13 +3650,13 @@ export default function AdminDashboardPage() {
 
               <div className="flex items-center gap-2.5 flex-wrap">
                 <a
-                  href="https://www.instagram.com/noomi_s_couture?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"
+                  href="https://www.instagram.com/houseofdaneen?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"
                   target="_blank"
                   rel="noreferrer"
                   className="px-3 py-2 rounded-xl border border-border hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
                 >
                   <Instagram className="w-3.5 h-3.5 text-[#E1306C]" />
-                  <span>@noomi_s_couture ↗</span>
+                  <span>@houseofdaneen ↗</span>
                 </a>
                 <button
                   type="button"
@@ -3783,7 +3783,7 @@ export default function AdminDashboardPage() {
                             }`}
                             title="Upload new cover image from your device"
                           >
-                            <Camera className="w-3.5 h-3.5 text-[#C5A059]" />
+                            <Camera className="w-3.5 h-3.5 text-[#C2A265]" />
                             <span>Change Cover</span>
                           </label>
                           <input
@@ -3812,7 +3812,7 @@ export default function AdminDashboardPage() {
                         {/* Bottom Text Details */}
                         <div className="absolute bottom-3 left-3 right-3 text-white pointer-events-none space-y-0.5">
                           <p className="text-[10px] text-[#F3DFB0] font-mono tracking-wider">
-                            {video.handle || "@noomi_s_couture"}
+                            {video.handle || "@houseofdaneen"}
                           </p>
                           <h4 className="text-xs sm:text-sm font-bold leading-tight text-white drop-shadow line-clamp-1">
                             {video.title}
@@ -3832,7 +3832,7 @@ export default function AdminDashboardPage() {
                             {video.title}
                           </span>
                           <span className="text-[10px] text-muted-foreground font-mono block truncate">
-                            {video.handle || "@noomi_s_couture"}
+                            {video.handle || "@houseofdaneen"}
                           </span>
                         </div>
 
@@ -3880,7 +3880,7 @@ export default function AdminDashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
               <div>
                 <div className="flex items-center gap-2">
-                  <Star className="w-4 h-4 fill-[#C5A059] text-[#C5A059]" />
+                  <Star className="w-4 h-4 fill-[#C2A265] text-[#C2A265]" />
                   <h3 className="text-base font-bold text-foreground">
                     Signature Couture Homepage Showcase ({signatureCoutureIds.length} pieces selected)
                   </h3>
@@ -3891,7 +3891,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#C5A059]/15 text-[#8F7234] border border-[#C5A059]/40">
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#C2A265]/15 text-[#8F7234] border border-[#C2A265]/40">
                   {signatureCoutureIds.length >= 6
                     ? `✓ ${signatureCoutureIds.length} / 6 slots filled`
                     : `${signatureCoutureIds.length} / 6 slots selected (${6 - signatureCoutureIds.length} backfilled)`}
@@ -3924,7 +3924,7 @@ export default function AdminDashboardPage() {
 
               {signatureCoutureIds.length === 0 ? (
                 <div className="py-12 text-center space-y-2 bg-muted/10 rounded-2xl border border-dashed border-border p-6">
-                  <Star className="w-8 h-8 text-[#C5A059] mx-auto opacity-40" />
+                  <Star className="w-8 h-8 text-[#C2A265] mx-auto opacity-40" />
                   <p className="text-xs font-bold text-foreground">No specific pieces selected yet</p>
                   <p className="text-[11px] text-muted-foreground max-w-md mx-auto">
                     The homepage is currently displaying top-ranked Featured &amp; Best Seller items by default. Choose pieces from the catalog below or toggle &quot;+ Signature&quot; in the Inventory tab to handpick your showcase!
@@ -3961,7 +3961,7 @@ export default function AdminDashboardPage() {
                         key={prod.id}
                         className={`p-3.5 rounded-xl border flex flex-col justify-between transition-all bg-card shadow-xs ${
                           index < 6
-                            ? "border-[#C5A059]/60 ring-1 ring-[#C5A059]/20"
+                            ? "border-[#C2A265]/60 ring-1 ring-[#C2A265]/20"
                             : "border-border opacity-75"
                         }`}
                       >
@@ -3978,7 +3978,7 @@ export default function AdminDashboardPage() {
                             <span
                               className={`absolute -top-1.5 -left-1.5 text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-xs ${
                                 index < 6
-                                  ? "bg-[#C5A059] text-white"
+                                  ? "bg-[#C2A265] text-white"
                                   : "bg-muted-foreground text-white"
                               }`}
                             >
@@ -4103,7 +4103,7 @@ export default function AdminDashboardPage() {
                         key={product.id}
                         className={`p-2.5 rounded-xl border flex items-center gap-2.5 transition-all ${
                           isSelected
-                            ? "bg-[#C5A059]/10 border-[#C5A059]/50"
+                            ? "bg-[#C2A265]/10 border-[#C2A265]/50"
                             : "bg-card border-border hover:border-border/80"
                         }`}
                       >
@@ -4136,7 +4136,7 @@ export default function AdminDashboardPage() {
                             }}
                             className={`mt-1.5 px-2 py-0.5 rounded text-[10px] font-bold border transition-colors flex items-center gap-1 ${
                               isSelected
-                                ? "bg-[#C5A059] text-white border-[#C5A059] hover:bg-[#C5A059]/90"
+                                ? "bg-[#C2A265] text-white border-[#C2A265] hover:bg-[#C2A265]/90"
                                 : "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20"
                             }`}
                           >
@@ -5057,7 +5057,7 @@ export default function AdminDashboardPage() {
                     className="accent-primary rounded"
                   />
                   <span className="font-semibold text-[#8F7234] flex items-center gap-1">
-                    <Star className="w-3.5 h-3.5 fill-[#C5A059] text-[#C5A059]" />
+                    <Star className="w-3.5 h-3.5 fill-[#C2A265] text-[#C2A265]" />
                     Show in Signature Couture (Homepage Showcase)
                   </span>
                 </label>
@@ -5802,7 +5802,7 @@ export default function AdminDashboardPage() {
                   <label className="text-xs font-semibold text-foreground">Instagram Handle</label>
                   <input
                     type="text"
-                    placeholder="@noomi_s_couture"
+                    placeholder="@houseofdaneen"
                     value={instaVideoForm.handle}
                     onChange={(e) => setInstaVideoForm({ ...instaVideoForm, handle: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none font-mono"
@@ -6065,9 +6065,9 @@ export default function AdminDashboardPage() {
 
       {/* Global Real-Time Media Processing & Upload Status Floating Banner */}
       {isUploading && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3.5 px-4 py-3 bg-neutral-900/95 text-white rounded-2xl shadow-2xl border border-[#C5A059]/50 backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-3">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3.5 px-4 py-3 bg-neutral-900/95 text-white rounded-2xl shadow-2xl border border-[#C2A265]/50 backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-3">
           <div className="relative w-5 h-5 shrink-0">
-            <div className="w-5 h-5 rounded-full border-2 border-[#C5A059]/30 border-t-[#C5A059] animate-spin" />
+            <div className="w-5 h-5 rounded-full border-2 border-[#C2A265]/30 border-t-[#C2A265] animate-spin" />
           </div>
           <div>
             <p className="text-xs font-semibold text-[#F7EEDD] flex items-center gap-1.5">

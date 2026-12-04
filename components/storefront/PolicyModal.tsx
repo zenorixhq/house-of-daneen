@@ -101,7 +101,7 @@ export function PolicyModal({
             <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
             <div>
               <h3 className="text-base sm:text-lg font-bold text-foreground">
-                Noomi&apos;s Couture Customer Care &amp; Policy Guide
+                House of Daneen Customer Care &amp; Policy Guide
               </h3>
               <p className="text-[11px] text-muted-foreground">
                 Official specifications, sizing charts, and store policies
@@ -166,7 +166,7 @@ export function PolicyModal({
                     Ring & Bangle Size Guide
                   </h4>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Official Noomi&apos;s Couture size charts and easy measurement instructions.
+                    Official House of Daneen size charts and easy measurement instructions.
                   </p>
                 </div>
 
@@ -360,7 +360,7 @@ export function PolicyModal({
                     <div className="relative group rounded-xl overflow-hidden border border-border bg-muted/20">
                       <img
                         src="/images/bangle-size-guide.jpg"
-                        alt="Noomi's Couture Official Bangle Size Guide & Hand Measurement Steps"
+                        alt="House of Daneen Official Bangle Size Guide & Hand Measurement Steps"
                         className="w-full h-auto max-h-[360px] object-contain mx-auto"
                       />
                       <button
@@ -437,7 +437,7 @@ export function PolicyModal({
               <div className="relative group rounded-xl overflow-hidden border border-border bg-muted/20">
                 <img
                   src="/images/return-refund-policy.jpg"
-                  alt="Noomi's Couture Official Return, Refund and Damage Replacement Policy"
+                  alt="House of Daneen Official Return, Refund and Damage Replacement Policy"
                   className="w-full h-auto max-h-[380px] object-contain mx-auto"
                 />
                 <button
@@ -457,7 +457,7 @@ export function PolicyModal({
                     <span>No Cancellations, Returns or Refunds</span>
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Once an order has been confirmed and placed with Noomi&apos;s Couture, cancellations, returns, or refunds are strictly NOT accepted under any conditions. Please review your selected jewelry pieces, sizing, and shipping address carefully prior to confirming your order.
+                    Once an order has been confirmed and placed with House of Daneen, cancellations, returns, or refunds are strictly NOT accepted under any conditions. Please review your selected jewelry pieces, sizing, and shipping address carefully prior to confirming your order.
                   </p>
                 </div>
 
@@ -526,7 +526,7 @@ export function PolicyModal({
                   <div className="flex items-center gap-2">
                     <a
                       href={`https://wa.me/${storeConfig.brand.contact.whatsappNumber}?text=${encodeURIComponent(
-                        "Hello Noomi's Couture! I would like to report transit damage on my order. Here is my Order ID and unboxing video."
+                        "Hello House of Daneen! I would like to report transit damage on my order. Here is my Order ID and unboxing video."
                       )}`}
                       target="_blank"
                       rel="noreferrer"
@@ -671,7 +671,7 @@ export function PolicyModal({
                     <div>
                       <strong className="text-foreground">Waterproof & Shower Safe:</strong>
                       <p className="text-muted-foreground mt-0.5 leading-relaxed">
-                        You can wear your Noomi&apos;s Couture pieces freely in the shower, gym, pool, ocean, or while washing hands. They will not rust, fade, or tarnish.
+                        You can wear your House of Daneen pieces freely in the shower, gym, pool, ocean, or while washing hands. They will not rust, fade, or tarnish.
                       </p>
                     </div>
                   </div>
@@ -701,7 +701,7 @@ export function PolicyModal({
                     <div>
                       <strong className="text-foreground">Proper Storage:</strong>
                       <p className="text-muted-foreground mt-0.5 leading-relaxed">
-                        When not in use, store each piece separately in your complimentary Noomi&apos;s Couture zip pouch to prevent friction against hard surfaces.
+                        When not in use, store each piece separately in your complimentary House of Daneen zip pouch to prevent friction against hard surfaces.
                       </p>
                     </div>
                   </div>

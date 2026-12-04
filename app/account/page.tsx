@@ -87,14 +87,14 @@ function AccountPageContent() {
           if (phone) {
             setCustomerPhone(phone);
             try {
-              localStorage.setItem("noomis_customer_phone", phone);
+              localStorage.setItem("daneen_customer_phone", phone);
             } catch (e) {}
           }
           const email = first.customer?.email || first.customerEmail;
           if (email) {
             setCustomerEmail(email);
             try {
-              localStorage.setItem("noomis_customer_email", email);
+              localStorage.setItem("daneen_customer_email", email);
             } catch (e) {}
           }
         }
@@ -125,9 +125,9 @@ function AccountPageContent() {
 
     // 2. Otherwise auto-load previously used Phone / Email from localStorage on this device
     try {
-      const savedPhone = localStorage.getItem("noomis_customer_phone");
-      const savedEmail = localStorage.getItem("noomis_customer_email");
-      const profileStr = localStorage.getItem("noomis_customer_profile");
+      const savedPhone = localStorage.getItem("daneen_customer_phone");
+      const savedEmail = localStorage.getItem("daneen_customer_email");
+      const profileStr = localStorage.getItem("daneen_customer_profile");
 
       let identifier = savedPhone || savedEmail || "";
       if (!identifier && profileStr) {
@@ -136,7 +136,7 @@ function AccountPageContent() {
       }
 
       // Check saved local orders as fallback cache
-      const savedOrdersStr = localStorage.getItem("noomis_placed_orders");
+      const savedOrdersStr = localStorage.getItem("daneen_placed_orders");
       if (savedOrdersStr) {
         const parsed = JSON.parse(savedOrdersStr);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -223,7 +223,7 @@ function AccountPageContent() {
       ? order.items.map((it: any) => `• *${it.quantity}x* ${it.title} (₹${Number(it.price).toLocaleString("en-IN")})`).join("\n")
       : "";
     
-    let msg = `✨ *NOOMI'S COUTURE* ✨\n`;
+    let msg = `✨ *House of Daneen* ✨\n`;
     msg += `_Order Tracking & Concierge Inquiry_\n`;
     msg += `------------------------------------------\n\n`;
     msg += `👑 *ORDER REFERENCE:* #${order.orderNumber}\n`;
@@ -240,7 +240,7 @@ function AccountPageContent() {
     }
     msg += `\n------------------------------------------\n`;
     msg += `💬 *MESSAGE TO CONCIERGE:*\n`;
-    msg += `"Hello Noomi's Couture team! I am inquiring about my order #${order.orderNumber}. Could you please provide dispatch tracking details? Thank you! 💖"\n`;
+    msg += `"Hello House of Daneen team! I am inquiring about my order #${order.orderNumber}. Could you please provide dispatch tracking details? Thank you! 💖"\n`;
     msg += `------------------------------------------`;
 
     return `https://api.whatsapp.com/send?phone=${whatsappPhone}&text=${encodeURIComponent(msg)}`;
@@ -305,11 +305,11 @@ function AccountPageContent() {
       {activeTab === "orders" && (
         <div className="space-y-6">
           {/* Real-Time Order Lookup Bar (Instant Multi-Device Sync) */}
-          <div className="bg-[#FAF8F5] border border-[#EADBBE] rounded-2xl p-5 sm:p-6 shadow-xs space-y-3.5">
+          <div className="bg-[#FAF8F5] border border-[#DDD5C7] rounded-2xl p-5 sm:p-6 shadow-xs space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm sm:text-base font-bold text-[#4A171C] flex items-center gap-2">
-                  <Package className="w-4 h-4 text-[#C5A059]" />
+                <h3 className="text-sm sm:text-base font-bold text-[#1A3122] flex items-center gap-2">
+                  <Package className="w-4 h-4 text-[#C2A265]" />
                   <span>Look Up Your Orders &amp; Shipments</span>
                 </h3>
                 <p className="text-xs text-stone-500 mt-0.5">
@@ -343,14 +343,14 @@ function AccountPageContent() {
                   placeholder="Enter 10-digit Phone Number or Email (e.g. 6238920442)"
                   value={lookupInput}
                   onChange={(e) => setLookupInput(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white rounded-xl border border-[#EADBBE] focus:outline-none focus:ring-1 focus:ring-[#4A171C] text-stone-900 shadow-xs placeholder:text-stone-400"
+                  className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white rounded-xl border border-[#DDD5C7] focus:outline-none focus:ring-1 focus:ring-[#1A3122] text-stone-900 shadow-xs placeholder:text-stone-400"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isLoadingOrders || !lookupInput.trim()}
-                className="px-6 py-2.5 rounded-xl bg-[#4A171C] hover:bg-[#380F13] text-[#FAF5EB] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-sm disabled:opacity-50 shrink-0"
+                className="px-6 py-2.5 rounded-xl bg-[#1A3122] hover:bg-[#132419] text-[#EEDCC5] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-sm disabled:opacity-50 shrink-0"
               >
                 {isLoadingOrders ? (
                   <>
@@ -380,7 +380,7 @@ function AccountPageContent() {
           )}
 
           {allOrders.length === 0 ? (
-            <div className="py-16 text-center rounded-2xl border border-dashed border-[#EADBBE] bg-[#FFFDF9] p-8 space-y-4">
+            <div className="py-16 text-center rounded-2xl border border-dashed border-[#DDD5C7] bg-[#FAF7F2] p-8 space-y-4">
               <div className="w-12 h-12 rounded-full bg-stone-100 mx-auto flex items-center justify-center text-stone-400">
                 <Package className="w-6 h-6" />
               </div>
@@ -395,12 +395,12 @@ function AccountPageContent() {
               <div className="flex items-center justify-center gap-3 pt-2">
                 <Link
                   href="/products"
-                  className="inline-block px-5 py-2.5 rounded-xl bg-[#4A171C] text-[#FAF5EB] text-xs font-semibold hover:bg-[#380F13] transition-colors"
+                  className="inline-block px-5 py-2.5 rounded-xl bg-[#1A3122] text-[#EEDCC5] text-xs font-semibold hover:bg-[#132419] transition-colors"
                 >
                   Browse Jewelry Catalog
                 </Link>
                 <a
-                  href={`https://wa.me/${whatsappPhone}?text=${encodeURIComponent("Hi Noomi's Couture! I would like help tracking my order.")}`}
+                  href={`https://wa.me/${whatsappPhone}?text=${encodeURIComponent("Hi House of Daneen! I would like help tracking my order.")}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#25D366] text-[#128C7E] text-xs font-bold hover:bg-emerald-50 transition-colors"
@@ -577,14 +577,14 @@ function AccountPageContent() {
           <div className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-2">
             <span className="text-[11px] font-bold text-primary uppercase">Default Delivery Address</span>
             <h4 className="text-sm font-bold text-foreground">{customerName}</h4>
-            <p className="text-xs text-muted-foreground">Noomi&apos;s Couture Concierge Delivery</p>
+            <p className="text-xs text-muted-foreground">House of Daneen Concierge Delivery</p>
             <p className="text-xs text-muted-foreground">Express Priority Dispatch across India</p>
             {customerPhone && <p className="text-xs text-muted-foreground">Phone: {customerPhone}</p>}
           </div>
 
           <div className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-2">
             <span className="text-[11px] font-bold text-muted-foreground uppercase">WhatsApp Concierge Office</span>
-            <h4 className="text-sm font-bold text-foreground">Noomi&apos;s Couture Concierge Office</h4>
+            <h4 className="text-sm font-bold text-foreground">House of Daneen Concierge Office</h4>
             <p className="text-xs text-muted-foreground">Puthanangadi, Angadippuram, Malappuram, Kerala 679321</p>
             <p className="text-xs text-muted-foreground">Phone: {storeConfig.brand.contact.phone}</p>
           </div>

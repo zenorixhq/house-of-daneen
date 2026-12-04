@@ -27,7 +27,7 @@ function ProductCatalogContent() {
   const [categoryList, setCategoryList] = useState<Category[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("noomis_categories");
+        const cached = sessionStorage.getItem("daneen_categories");
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -46,7 +46,7 @@ function ProductCatalogContent() {
         if (Array.isArray(data) && data.length > 0) {
           setCategoryList(data);
           try {
-            sessionStorage.setItem("noomis_categories", JSON.stringify(data));
+            sessionStorage.setItem("daneen_categories", JSON.stringify(data));
           } catch (e) {}
         }
       })
@@ -372,7 +372,7 @@ function ProductCatalogContent() {
           {hasActiveFilters && (
             <button
               onClick={resetFilters}
-              className="text-[#C5A059] hover:text-[#AF8A4A] underline text-xs font-medium transition-colors"
+              className="text-[#C2A265] hover:text-[#7A8060] underline text-xs font-medium transition-colors"
             >
               Clear Filters
             </button>

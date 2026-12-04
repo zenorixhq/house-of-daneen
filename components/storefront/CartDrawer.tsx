@@ -348,10 +348,10 @@ export function CartDrawer() {
               <Link
                 href="/checkout"
                 onClick={closeCart}
-                className="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl bg-[#4A171C] hover:bg-[#380F13] text-[#FAF5EB] font-bold text-sm transition-all shadow-[0_4px_16px_rgba(74,23,28,0.35)] hover:shadow-[0_6px_20px_rgba(74,23,28,0.5)] active:scale-[0.99] border border-[#D4AF37]/30 group"
+                className="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl bg-[#1A3122] hover:bg-[#132419] text-[#EEDCC5] font-bold text-sm transition-all shadow-[0_4px_16px_rgba(74,23,28,0.35)] hover:shadow-[0_6px_20px_rgba(74,23,28,0.5)] active:scale-[0.99] border border-[#C2A265]/30 group"
               >
                 <span>Proceed to Secure Checkout</span>
-                <ArrowRight className="w-4 h-4 text-[#D4AF37] group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4 text-[#C2A265] group-hover:translate-x-1 transition-transform" />
               </Link>
 
               <div className="pt-1 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">

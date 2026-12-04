@@ -147,7 +147,7 @@ export function ProductDetailClient({
     if (!hasAttemptedFetch) {
       return (
         <div className="max-w-7xl mx-auto px-4 py-24 text-center">
-          <div className="inline-block p-4 rounded-full bg-[#FAF5EB] text-[#C5A059] mb-4">
+          <div className="inline-block p-4 rounded-full bg-[#EEDCC5] text-[#C2A265] mb-4">
             <Sparkles className="w-8 h-8 animate-pulse" />
           </div>
           <p className="font-editorial text-xl text-[#1C1917]">Loading piece details...</p>
@@ -158,7 +158,7 @@ export function ProductDetailClient({
     // Graceful, branded fallback UI when piece is not in the live catalog
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 sm:py-28 text-center space-y-6">
-        <div className="w-16 h-16 rounded-full bg-[#FAF5EB] text-[#C5A059] mx-auto flex items-center justify-center border border-[#EADBBE]">
+        <div className="w-16 h-16 rounded-full bg-[#EEDCC5] text-[#C2A265] mx-auto flex items-center justify-center border border-[#DDD5C7]">
           <Sparkles className="w-8 h-8" />
         </div>
         <div className="space-y-2">
@@ -753,7 +753,7 @@ export function ProductDetailClient({
                   className={`py-3.5 px-6 rounded-xl font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-all active:scale-98 disabled:opacity-40 disabled:cursor-not-allowed ${
                     isAdded
                       ? "bg-emerald-600 text-white shadow-md"
-                      : "bg-[#4A171C] text-[#FAF5EB] hover:bg-[#381014] border border-[#D4AF37]/30 shadow-sm"
+                      : "bg-[#1A3122] text-[#EEDCC5] hover:bg-[#132419] border border-[#C2A265]/30 shadow-sm"
                   }`}
                 >
                   {isAdded ? <CheckCircle2 className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
@@ -766,7 +766,7 @@ export function ProductDetailClient({
                   onClick={handleBuyNow}
                   className="py-3.5 px-6 rounded-xl bg-[#184E44] hover:bg-[#123E36] text-[#FAF8F5] font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 border border-emerald-300/30 shadow-sm transition-all active:scale-98 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+                  <Sparkles className="w-4 h-4 text-[#C2A265]" />
                   <span>{isOutOfStock ? "Sold Out" : "Buy Now"}</span>
                 </button>
               </div>
@@ -958,7 +958,7 @@ export function ProductDetailClient({
                 className={`flex-1 py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${
                   isAdded
                     ? "bg-emerald-600 text-white shadow-sm"
-                    : "bg-[#4A171C] text-[#FAF5EB] hover:bg-[#381014] border border-[#D4AF37]/30"
+                    : "bg-[#1A3122] text-[#EEDCC5] hover:bg-[#132419] border border-[#C2A265]/30"
                 }`}
               >
                 {isAdded ? <CheckCircle2 className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
@@ -970,7 +970,7 @@ export function ProductDetailClient({
                 onClick={handleBuyNow}
                 className="flex-1 py-2.5 px-3.5 rounded-xl bg-[#184E44] hover:bg-[#123E36] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 border border-emerald-300/30 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+                <Sparkles className="w-4 h-4 text-[#C2A265]" />
                 <span>{isOutOfStock ? "Sold Out" : "Buy Now"}</span>
               </button>
             </>

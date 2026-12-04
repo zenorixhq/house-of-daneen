@@ -7,7 +7,6 @@ import { storeConfig } from "@/config/store.config";
 import {
   MessageCircle,
   Instagram,
-  Facebook,
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
@@ -32,26 +31,24 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-[#180507] text-[#FAF7F2] border-t border-[#4A171C]/70 mt-16 sm:mt-24 select-none">
+    <footer className="bg-[#1A3122] text-[#EEDCC5] border-t border-[#7A8060]/30 mt-16 sm:mt-24 select-none">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {/* Main 4-Column Minimalist Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
-          
-          {/* Column 1: Brand & Atelier Essence (4 cols) */}
+          {/* Column 1: Brand & House Essence */}
           <div className="lg:col-span-4 space-y-4">
             <BrandLogo variant="full" showTagline={true} theme="dark" />
-            
-            <p className="text-xs sm:text-sm text-stone-300 font-light leading-relaxed max-w-sm">
-              Fine jewellery for the skin, not the vault. Handcrafted in 316L surgical-grade stainless steel with mirror gold finish. 100% waterproof and anti-tarnish. Wear your confidence.
+
+            <p className="text-xs sm:text-sm text-[#EEDCC5]/80 font-light leading-relaxed max-w-sm">
+              Contemporary clothing, fine breathable fabrics, and thoughtful accessories crafted for effortless everyday elegance.
             </p>
 
             {/* Social & WhatsApp Buttons */}
             <div className="flex items-center gap-3 pt-1">
               <a
-                href={storeConfig.brand.socials.instagram || "https://www.instagram.com/noomi_s_couture?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"}
+                href={storeConfig.brand.socials.instagram || "https://www.instagram.com/houseofdaneen"}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-stone-400 hover:text-[#C5A059] hover:border-[#C5A059]/60 hover:bg-[#C5A059]/10 transition-all"
+                className="w-9 h-9 rounded-full bg-[#EEDCC5]/10 border border-[#EEDCC5]/20 flex items-center justify-center text-[#EEDCC5]/80 hover:text-[#C2A265] hover:border-[#C2A265]/60 transition-all"
                 aria-label="Instagram"
               >
                 <Instagram className="w-4 h-4" />
@@ -61,62 +58,52 @@ export function Footer() {
                 href={`https://wa.me/${storeConfig.brand.contact.whatsappNumber}`}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-stone-400 hover:text-[#25D366] hover:border-[#25D366]/60 hover:bg-[#25D366]/10 transition-all"
+                className="w-9 h-9 rounded-full bg-[#EEDCC5]/10 border border-[#EEDCC5]/20 flex items-center justify-center text-[#EEDCC5]/80 hover:text-[#C2A265] hover:border-[#C2A265]/60 transition-all"
                 aria-label="WhatsApp Concierge"
               >
                 <MessageCircle className="w-4 h-4" />
               </a>
-
-              <a
-                href={storeConfig.brand.socials.facebook || "https://www.facebook.com/share/1DXg9Puzkj/"}
-                target="_blank"
-                rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-stone-400 hover:text-[#1877F2] hover:border-[#1877F2]/60 hover:bg-[#1877F2]/10 transition-all"
-                aria-label="Facebook"
-              >
-                <Facebook className="w-4 h-4" />
-              </a>
             </div>
           </div>
 
-          {/* Column 2: Collections (2 cols) */}
+          {/* Column 2: Collections */}
           <div className="lg:col-span-2 space-y-3">
-            <h5 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C5A059]">
+            <h5 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C2A265]">
               Collections
             </h5>
-            <ul className="space-y-2 text-xs sm:text-[13px] text-stone-400">
+            <ul className="space-y-2 text-xs sm:text-[13px] text-[#EEDCC5]/75">
               <li>
-                <Link href="/products?category=bangles" className="hover:text-white transition-colors">
-                  Bangles
+                <Link href="/products?category=the-cotton-addict" className="hover:text-white transition-colors">
+                  The Cotton Addict
                 </Link>
               </li>
               <li>
-                <Link href="/products?category=necklaces" className="hover:text-white transition-colors">
-                  Necklaces
+                <Link href="/products?category=daneen-lumes" className="hover:text-white transition-colors">
+                  Daneen Lumes
                 </Link>
               </li>
               <li>
-                <Link href="/products?category=bracelets" className="hover:text-white transition-colors">
-                  Bracelets
+                <Link href="/products?category=haya-essentials" className="hover:text-white transition-colors">
+                  Haya Essentials
                 </Link>
               </li>
               <li>
-                <Link href="/products?category=rings" className="hover:text-white transition-colors">
-                  Rings & Bands
+                <Link href="/products?category=linen-and-loom" className="hover:text-white transition-colors">
+                  Linen &amp; Loom
                 </Link>
               </li>
               <li>
-                <Link href="/products?category=earrings" className="hover:text-white transition-colors">
-                  Earrings & Hoops
+                <Link href="/products?category=everyday-edit" className="hover:text-white transition-colors">
+                  Everyday Edit
                 </Link>
               </li>
               <li>
-                <Link href="/products?category=pendants" className="hover:text-white transition-colors">
-                  Pendants
+                <Link href="/products?category=festive-atelier" className="hover:text-white transition-colors">
+                  Festive Atelier
                 </Link>
               </li>
               <li>
-                <Link href="/products" className="text-[#C5A059] hover:underline transition-colors flex items-center gap-1 pt-1 font-medium">
+                <Link href="/products" className="text-[#C2A265] hover:underline transition-colors flex items-center gap-1 pt-1 font-medium">
                   <span>All Collections</span>
                   <span>→</span>
                 </Link>
@@ -124,18 +111,18 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Column 3: Client Care & Policies (3 cols) */}
+          {/* Column 3: Client Care & Policies */}
           <div className="lg:col-span-3 space-y-3">
-            <h5 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C5A059]">
-              Client Concierge
+            <h5 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C2A265]">
+              Client Care
             </h5>
-            <ul className="space-y-2 text-xs sm:text-[13px] text-stone-400">
+            <ul className="space-y-2 text-xs sm:text-[13px] text-[#EEDCC5]/75">
               <li>
                 <button
                   onClick={() => setPolicyModalTab("size-guide")}
                   className="hover:text-white transition-colors text-left"
                 >
-                  Bangle &amp; Ring Size Guide
+                  Apparel Size Guide
                 </button>
               </li>
               <li>
@@ -143,7 +130,7 @@ export function Footer() {
                   onClick={() => setPolicyModalTab("care-guide")}
                   className="hover:text-white transition-colors text-left"
                 >
-                  Jewelry Care (316L Steel)
+                  Fabric &amp; Garment Care
                 </button>
               </li>
               <li>
@@ -151,7 +138,7 @@ export function Footer() {
                   onClick={() => setPolicyModalTab("shipping")}
                   className="hover:text-white transition-colors text-left"
                 >
-                  Shipping via DTDC & India Post
+                  Shipping &amp; Delivery
                 </button>
               </li>
               <li>
@@ -159,38 +146,30 @@ export function Footer() {
                   onClick={() => setPolicyModalTab("return-refund")}
                   className="hover:text-white transition-colors text-left"
                 >
-                  360° Unboxing & Return Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => setPolicyModalTab("ordering-instructions")}
-                  className="hover:text-white transition-colors text-left"
-                >
-                  Pre-Order Instructions
+                  Returns &amp; Exchange Policy
                 </button>
               </li>
               <li className="pt-0.5">
-                <Link href="/account" className="hover:text-white transition-colors text-stone-300">
+                <Link href="/account" className="hover:text-white transition-colors text-[#EEDCC5]">
                   Track Your Order
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 4: Newsletter / Stay Informed (3 cols) */}
+          {/* Column 4: Newsletter */}
           <div className="lg:col-span-3 space-y-3">
-            <h5 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C5A059]">
+            <h5 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C2A265]">
               Stay in Touch
             </h5>
-            <p className="text-xs text-stone-400 leading-relaxed font-light">
-              Receive private previews, secret seasonal catalogs, and VIP access to new couture arrivals.
+            <p className="text-xs text-[#EEDCC5]/75 leading-relaxed font-light">
+              Receive private previews, seasonal lookbooks, and early access to new arrivals.
             </p>
 
             {subscribed ? (
-              <div className="p-3 rounded-xl bg-[#C5A059]/10 border border-[#C5A059]/30 text-xs text-[#FAF7F2] font-medium flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#C5A059] flex-shrink-0" />
-                <span>Thank you for subscribing to Noomi&apos;s Couture VIP previews.</span>
+              <div className="p-3 rounded-xl bg-[#C2A265]/15 border border-[#C2A265]/40 text-xs text-[#EEDCC5] font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#C2A265] flex-shrink-0" />
+                <span>Thank you for joining House of Daneen previews.</span>
               </div>
             ) : (
               <form onSubmit={handleSubscribe} className="relative flex items-center pt-1">
@@ -200,11 +179,11 @@ export function Footer() {
                   placeholder="Enter your email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-3.5 pr-20 py-2.5 text-xs rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-stone-500 focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059] transition-all font-light"
+                  className="w-full pl-3.5 pr-20 py-2.5 text-xs rounded-xl bg-[#EEDCC5]/10 border border-[#EEDCC5]/20 text-[#EEDCC5] placeholder:text-[#EEDCC5]/45 focus:outline-none focus:border-[#C2A265] focus:ring-1 focus:ring-[#C2A265] transition-all font-light"
                 />
                 <button
                   type="submit"
-                  className="absolute right-1 px-3.5 py-1.5 text-xs font-bold rounded-lg bg-[#C5A059] text-[#1C1917] hover:bg-[#D5B069] transition-all flex items-center gap-1 shadow-sm active:scale-95"
+                  className="absolute right-1 px-3.5 py-1.5 text-xs font-bold rounded-lg bg-[#EEDCC5] text-[#1A3122] hover:bg-[#F4EFE6] transition-all flex items-center gap-1 shadow-sm active:scale-95"
                 >
                   <span>Join</span>
                   <ArrowRight className="w-3 h-3" />
@@ -212,26 +191,25 @@ export function Footer() {
               </form>
             )}
 
-            <p className="text-[10px] text-stone-500 pt-1">
+            <p className="text-[10px] text-[#EEDCC5]/60 pt-1">
               WhatsApp Support: +{storeConfig.brand.contact.whatsappNumber}
             </p>
           </div>
         </div>
 
-        {/* Bottom Legal & Minimal Trust Cues */}
-        <div className="mt-12 pt-8 border-t border-stone-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-400">
-          <p>© {new Date().getFullYear()} {storeConfig.meta.name}. Wear Your Confidence. All rights reserved.</p>
-          <div className="flex items-center gap-3 text-[11px] text-stone-400">
-            <span>316L Grade Steel</span>
-            <span className="text-stone-700">•</span>
-            <span>100% Anti-Tarnish</span>
-            <span className="text-stone-700">•</span>
+        {/* Bottom Legal & Trust Cues */}
+        <div className="mt-12 pt-8 border-t border-[#EEDCC5]/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#EEDCC5]/65">
+          <p>© {new Date().getFullYear()} House of Daneen. All rights reserved.</p>
+          <div className="flex items-center gap-3 text-[11px] text-[#EEDCC5]/70">
+            <span>Breathable Fabrics</span>
+            <span className="text-[#EEDCC5]/30">•</span>
+            <span>Small-Batch Tailoring</span>
+            <span className="text-[#EEDCC5]/30">•</span>
             <span>Free Delivery Above ₹999</span>
           </div>
         </div>
       </div>
 
-      {/* Interactive Policy & Size Guide Modal */}
       <PolicyModal
         isOpen={!!policyModalTab}
         onClose={() => setPolicyModalTab(null)}

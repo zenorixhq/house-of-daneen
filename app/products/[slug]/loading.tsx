@@ -66,7 +66,7 @@ export default function ProductLoading() {
 
           {/* Add to Cart Button Skeleton */}
           <div className="pt-4">
-            <div className="h-13 w-full bg-[#4A171C]/20 rounded-xl" />
+            <div className="h-13 w-full bg-[#1A3122]/20 rounded-xl" />
           </div>
 
           {/* Value Props Skeleton */}

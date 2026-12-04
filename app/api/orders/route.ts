@@ -120,7 +120,7 @@ export async function GET(req: Request) {
           id: `cust-${o.id}`,
           name: o.customerName || "Valued Customer",
           fullName: o.customerName || "Valued Customer",
-          email: o.customerEmail || "concierge@noomiscouture.com",
+          email: o.customerEmail || "concierge@daneen.store",
           phone: o.customerPhone || "",
           shippingAddress: {
             line1: o.shippingAddress || "Direct Delivery",

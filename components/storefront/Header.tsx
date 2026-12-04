@@ -12,7 +12,6 @@ import {
   Menu,
   X,
   User,
-  ChevronDown,
 } from "lucide-react";
 import { useProductStore } from "@/store/useProductStore";
 import { formatPrice } from "@/lib/utils";
@@ -21,7 +20,6 @@ import { AnnouncementBar } from "@/components/storefront/AnnouncementBar";
 export function Header() {
   const pathname = usePathname();
 
-  // Hide storefront header completely on admin dashboard
   if (pathname?.startsWith("/admin")) {
     return null;
   }
@@ -34,7 +32,6 @@ export function Header() {
   const headerRef = useRef<HTMLElement>(null);
   const [headerHeight, setHeaderHeight] = useState<number | undefined>(undefined);
 
-  // Dynamically compute exact header height including AnnouncementBar
   useEffect(() => {
     if (!headerRef.current) return;
     const updateHeight = () => {
@@ -56,18 +53,14 @@ export function Header() {
   const items = useCartStore((s) => s.items);
   const wishlist = useCartStore((s) => s.wishlist);
   const selectedCurrency = useCartStore((s) => s.selectedCurrency);
-  const setCurrency = useCartStore((s) => s.setCurrency);
   const openCart = useCartStore((s) => s.openCart);
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const wishlistCount = wishlist.length;
 
   const isHomepage = pathname === "/";
-  // On homepage when not scrolled: crystal glass floating over hero
-  // When scrolled ("Navbar enabled only on scroll") or on any inner page: enabled frosted luxury glass
   const isTransparent = isHomepage && !isScrolled;
 
-  // Track scroll position for sticky glass header styling & warm up product catalog silently
   useEffect(() => {
     setMounted(true);
     useProductStore.getState().fetchProducts();
@@ -96,7 +89,7 @@ export function Header() {
         .slice(0, 4)
     : [];
 
-  const leftNavLinks = [
+  const navLinks = [
     { label: "Home", href: "/" },
     { label: "Shop", href: "/products" },
     { label: "New Arrivals", href: "/products?sort=newest" },
@@ -108,8 +101,8 @@ export function Header() {
     },
   ];
 
-  const allNavLinks = [
-    { label: "Shop All Clothing", href: "/products" },
+  const collectionLinks = [
+    { label: "Shop all clothing", href: "/products" },
     { label: "The Cotton Addict", href: "/products?category=the-cotton-addict" },
     { label: "Daneen Lumes", href: "/products?category=daneen-lumes" },
     { label: "Haya Essentials", href: "/products?category=haya-essentials" },
@@ -118,61 +111,49 @@ export function Header() {
     { label: "Festive Atelier", href: "/products?category=festive-atelier" },
   ];
 
+  const iconButtonClass =
+    "w-9 h-9 rounded-lg flex items-center justify-center relative transition-colors text-[#1A3122]/80 hover:text-[#1A3122] hover:bg-[#1A3122]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3122]/30";
+
   return (
     <>
-      {/* Fixed Persistent Glass Navbar */}
       <header
         ref={headerRef}
-        className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 touch-pan-y ${
+        className={`fixed top-0 left-0 w-full z-50 transition-colors duration-200 touch-pan-y ${
           isTransparent
-            ? "bg-transparent text-[#1F301E]"
-            : "bg-[#F4EFE6]/90 backdrop-blur-xl border-b border-[#DDD5C7] shadow-sm text-[#1F301E]"
+            ? "bg-transparent text-[#1A3122]"
+            : "bg-[#F4EFE6]/92 backdrop-blur-md border-b border-[#1A3122]/10 text-[#1A3122]"
         }`}
       >
         <AnnouncementBar />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative flex items-center justify-between h-16 sm:h-20">
-            {/* 1. LEFT SEGMENT: Navigation Links on Desktop, Hamburger + Search on Mobile */}
-            <div className="flex items-center gap-0.5 sm:gap-2 z-10">
-              {/* Mobile Menu Hamburger */}
+          <div className="flex items-center justify-between h-16 sm:h-20 gap-4">
+            {/* Left: Mobile Menu Trigger + House of Daneen Logo */}
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-1.5 xs:p-2 -ml-1 xs:-ml-2 rounded-md transition-colors text-[#1F301E] hover:bg-[#1F301E]/10"
+                className="lg:hidden w-9 h-9 -ml-2 rounded-lg flex items-center justify-center transition-colors text-[#1A3122] hover:bg-[#1A3122]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3122]/30"
                 aria-label="Open menu"
               >
-                <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
+                <Menu className="w-4 h-4" strokeWidth={1.5} />
               </button>
 
-              {/* Mobile Search Button */}
-              <button
-                onClick={() => setSearchOpen(true)}
-                className="lg:hidden p-1.5 xs:p-2 rounded-md transition-colors text-[#1F301E]/85 hover:text-[#1F301E] hover:bg-[#1F301E]/10"
-                aria-label="Search products"
+              <Link
+                href="/"
+                className="inline-flex items-center py-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3122]/30"
+                aria-label="House of Daneen Home"
               >
-                <Search className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
+                <img
+                  src="/images/daneen-logo-dark.png"
+                  alt="House of Daneen"
+                  className="h-8 sm:h-10 w-auto object-contain select-none"
+                />
+              </Link>
             </div>
 
-            {/* 2. CENTER SEGMENT: Shown when scrolled or on inner pages so hero logo stays uncluttered */}
-            <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center z-20 pointer-events-auto">
-              {!isTransparent && (
-                <Link
-                  href="/"
-                  className="flex items-center group select-none transition-all duration-300"
-                  aria-label="House of Daneen Home"
-                >
-                  <span className="font-editorial text-lg sm:text-xl md:text-2xl tracking-[0.2em] uppercase font-medium text-[#1F301E]">
-                    DANEEN
-                  </span>
-                </Link>
-              )}
-            </div>
-
-            {/* 3. RIGHT SEGMENT: Desktop Nav Links + Search, Account, Wishlist, and Cart */}
-            <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-3.5 z-10">
-              {/* Desktop Nav Links (Aligned center-right like reference image) */}
-              <nav className="hidden lg:flex items-center gap-7 xl:gap-9 mr-4 xl:mr-6">
-                {leftNavLinks.map((link) => {
+            {/* Right: Navigation Links + Quiet Utility Icons */}
+            <div className="flex items-center gap-6 lg:gap-8">
+              <nav className="hidden lg:flex items-center gap-8" aria-label="Primary">
+                {navLinks.map((link) => {
                   const isActive = pathname === link.href;
                   return (
                     <Link
@@ -180,10 +161,10 @@ export function Header() {
                       href={link.href}
                       target={link.external ? "_blank" : undefined}
                       rel={link.external ? "noopener noreferrer" : undefined}
-                      className={`text-xs xl:text-sm font-medium tracking-wide transition-colors whitespace-nowrap pb-1 ${
+                      className={`text-sm font-normal tracking-normal transition-colors whitespace-nowrap py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3122]/30 rounded-sm ${
                         isActive
-                          ? "text-[#1F301E] border-b border-[#1F301E]"
-                          : "text-[#1F301E]/80 hover:text-[#1F301E]"
+                          ? "text-[#1A3122] font-medium border-b border-[#1A3122]"
+                          : "text-[#1A3122]/75 hover:text-[#1A3122]"
                       }`}
                     >
                       {link.label}
@@ -191,107 +172,59 @@ export function Header() {
                   );
                 })}
               </nav>
-              {/* Currency Selector (Subtle) */}
-              {storeConfig.features.enableCurrencySwitcher && (
-                <div className="relative group hidden md:flex items-center">
-                  <div
-                    className={`flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-full border cursor-pointer transition-colors ${
-                      isTransparent
-                        ? "border-white/25 text-white/90 hover:bg-white/10"
-                        : "border-[#DDD5C7] text-[#1A3122] hover:bg-[#EEDCC5]"
-                    }`}
-                  >
-                    <span>{selectedCurrency === "INR" ? "🇮🇳 INR" : selectedCurrency}</span>
-                    <ChevronDown className="w-3 h-3 opacity-70" />
-                  </div>
-                  <div className="absolute right-0 top-full mt-1.5 w-36 bg-[#FAF7F2] border border-[#DDD5C7] shadow-xl rounded-xl py-1.5 hidden group-hover:block z-50 animate-in fade-in-0 zoom-in-95">
-                    {storeConfig.commerce.supportedCurrencies.map((c) => (
-                      <button
-                        key={c.code}
-                        onClick={() => setCurrency(c.code)}
-                        className={`w-full text-left px-3 py-2 text-xs flex justify-between items-center hover:bg-[#FAF7F2] transition-colors ${
-                          selectedCurrency === c.code
-                            ? "font-bold text-[#1A3122] bg-[#EFE8DC]"
-                            : "text-[#1A3122]"
-                        }`}
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <span>{c.flag || "🇮🇳"}</span>
-                          <span>{c.code}</span>
-                        </span>
-                        <span className="text-[11px] text-stone-500">{c.symbol}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
 
-              {/* Desktop Search Trigger Icon */}
-              <button
-                onClick={() => setSearchOpen(true)}
-                className="w-9 h-9 rounded-full hidden lg:flex items-center justify-center transition-colors text-[#1F301E]/85 hover:text-[#1F301E] hover:bg-[#1F301E]/10"
-                aria-label="Search products"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-
-              {/* Account / User Icon */}
-              <Link
-                href="/account"
-                className="w-7 h-7 xs:w-8 xs:h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-colors text-[#1F301E]/85 hover:text-[#1F301E] hover:bg-[#1F301E]/10"
-                aria-label="My Account"
-              >
-                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </Link>
-
-              {/* Wishlist Heart Icon */}
-              {storeConfig.features.enableWishlist && (
-                <Link
-                  href="/account?tab=wishlist"
-                  className="w-7 h-7 xs:w-8 xs:h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center relative transition-colors text-[#1F301E]/85 hover:text-[#1F301E] hover:bg-[#1F301E]/10"
-                  aria-label="Wishlist"
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setSearchOpen(true)}
+                  className={iconButtonClass}
+                  aria-label="Search"
                 >
-                  <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  {mounted && wishlistCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 bg-[#C2A265] text-white text-[8px] xs:text-[9px] font-bold min-w-[14px] xs:min-w-[16px] h-[14px] xs:h-[16px] px-0.5 rounded-full flex items-center justify-center shadow-xs">
-                      {wishlistCount}
-                    </span>
-                  )}
-                </Link>
-              )}
+                  <Search className="w-4 h-4" strokeWidth={1.5} />
+                </button>
 
-              {/* Shopping Bag: Compact Icon with Badge on Mobile, Pill on Desktop */}
-              <button
-                onClick={openCart}
-                className={`relative flex items-center justify-center w-7 h-7 xs:w-8 xs:h-8 sm:w-auto sm:inline-flex sm:items-center sm:gap-1.5 sm:px-3.5 sm:py-1.5 rounded-full border text-xs font-medium transition-all ${
-                  isTransparent
-                    ? "border-white/30 hover:border-white/70 bg-white/10 hover:bg-white/20 text-white shadow-sm"
-                    : "border-[#1A3122]/30 hover:border-[#1A3122] bg-[#1A3122]/5 hover:bg-[#1A3122]/10 text-[#1A3122]"
-                }`}
-                aria-label="Shopping Cart"
-              >
-                <ShoppingBag className="w-3.5 h-3.5" />
-                {/* Mobile Badge Counter */}
-                {mounted && itemCount > 0 && (
-                  <span className="sm:hidden absolute -top-1 -right-1 bg-[#1A3122] text-white text-[8px] xs:text-[9px] font-bold min-w-[14px] xs:min-w-[15px] h-[14px] xs:h-[15px] px-0.5 rounded-full flex items-center justify-center shadow-xs">
-                    {itemCount}
-                  </span>
+                <Link
+                  href="/account"
+                  className={iconButtonClass}
+                  aria-label="Account"
+                >
+                  <User className="w-4 h-4" strokeWidth={1.5} />
+                </Link>
+
+                {storeConfig.features.enableWishlist && (
+                  <Link
+                    href="/account?tab=wishlist"
+                    className={iconButtonClass}
+                    aria-label="Wishlist"
+                  >
+                    <Heart className="w-4 h-4" strokeWidth={1.5} />
+                    {mounted && wishlistCount > 0 && (
+                      <span className="absolute top-1 right-1 bg-[#1A3122] text-[#EEDCC5] text-[9px] font-medium tabular-nums min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center">
+                        {wishlistCount}
+                      </span>
+                    )}
+                  </Link>
                 )}
-                {/* Desktop Text Counter */}
-                <span className="hidden sm:inline text-[11px] font-semibold tracking-tight">
-                  ({mounted ? itemCount : 0})
-                </span>
-              </button>
+
+                <button
+                  onClick={openCart}
+                  className="h-9 px-2.5 rounded-lg flex items-center gap-1.5 relative transition-colors text-[#1A3122]/85 hover:text-[#1A3122] hover:bg-[#1A3122]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3122]/30"
+                  aria-label="Shopping bag"
+                >
+                  <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
+                  <span className="text-xs font-medium tabular-nums text-[#1A3122]">
+                    {mounted ? itemCount : 0}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Offset spacer on inner pages so content is not obscured by fixed navbar */}
       {!isHomepage && (
         <div
           style={headerHeight ? { height: `${headerHeight}px` } : undefined}
-          className="w-full shrink-0 h-[98px] sm:h-[114px]"
+          className="w-full shrink-0 h-16 sm:h-20"
           aria-hidden="true"
         />
       )}
@@ -300,115 +233,107 @@ export function Header() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#1A3122]/35 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 w-full max-w-xs bg-[#FAF7F2] text-[#1A3122] shadow-2xl flex flex-col p-6 z-10 animate-in slide-in-from-left duration-300 border-r border-[#DDD5C7]">
-            <div className="flex items-center justify-between pb-5 border-b border-[#DDD5C7]">
+          <div className="fixed inset-y-0 left-0 w-full max-w-xs bg-[#F4EFE6] text-[#1A3122] shadow-lg flex flex-col p-6 z-10 border-r border-[#1A3122]/10">
+            <div className="flex items-center justify-between pb-4 border-b border-[#1A3122]/10">
               <Link
                 href="/"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2"
+                className="flex items-center"
               >
                 <img
-                  src="/images/noomis-medallion.png"
-                  alt="House of Daneen Medallion"
-                  className="w-9 h-9 object-contain shrink-0"
+                  src="/images/daneen-logo-dark.png"
+                  alt="House of Daneen"
+                  className="h-9 w-auto object-contain"
                 />
-                <span className="font-editorial text-xl tracking-[0.18em] uppercase font-semibold text-[#1A3122]">
-                  House of Daneen
-                </span>
               </Link>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-md hover:bg-[#EEDCC5] text-[#1A3122]"
+                className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-[#1A3122]/8 text-[#1A3122]"
+                aria-label="Close menu"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <nav data-lenis-prevent className="flex-1 py-4 space-y-1.5 overflow-y-auto no-scrollbar">
-              <div className="pb-3 border-b border-[#DDD5C7] space-y-1">
-                {leftNavLinks.map((link) => (
+            <nav data-lenis-prevent className="flex-1 py-4 space-y-6 overflow-y-auto no-scrollbar">
+              <div className="space-y-1">
+                {navLinks.map((link) => (
                   <Link
                     key={link.label}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
                     target={link.external ? "_blank" : undefined}
                     rel={link.external ? "noopener noreferrer" : undefined}
-                    className="block text-base font-medium text-[#1A3122] hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/60"
+                    className="block text-sm font-medium text-[#1A3122] py-2 px-2 rounded-lg hover:bg-[#1A3122]/6"
                   >
                     {link.label}
                   </Link>
                 ))}
               </div>
 
-              <div className="pt-2 space-y-1">
-                <p className="text-[10px] uppercase font-bold text-stone-500 tracking-wider px-2 py-1">
-                  Jewelry Collections
+              <div className="pt-4 border-t border-[#1A3122]/10 space-y-1">
+                <p className="text-xs font-medium text-[#7A8060] px-2 pb-1">
+                  Collections
                 </p>
-                {allNavLinks.map((link) => (
+                {collectionLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block text-sm font-medium text-stone-700 hover:text-[#1A3122] py-1 px-2 rounded-lg hover:bg-[#EEDCC5]/60"
+                    className="block text-sm text-[#1A3122]/80 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#1A3122]/6"
                   >
                     {link.label}
                   </Link>
                 ))}
               </div>
 
-              <div className="pt-3 border-t border-[#DDD5C7] space-y-0.5">
-                <p className="text-[10px] uppercase font-bold text-stone-500 tracking-wider px-2 py-1">
-                  Guides &amp; Policies
+              <div className="pt-4 border-t border-[#1A3122]/10 space-y-1">
+                <p className="text-xs font-medium text-[#7A8060] px-2 pb-1">
+                  Client care
                 </p>
                 <Link
                   href="/policies?tab=size-guide"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block text-xs font-medium text-stone-600 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/40"
+                  className="block text-xs text-[#1A3122]/75 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#1A3122]/6"
                 >
-                  📐 Bangle &amp; Ring Size Guide
+                  Apparel size guide
                 </Link>
                 <Link
                   href="/policies?tab=care-guide"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block text-xs font-medium text-stone-600 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/40"
+                  className="block text-xs text-[#1A3122]/75 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#1A3122]/6"
                 >
-                  ✨ Jewelry Care (316L Steel)
+                  Fabric &amp; garment care
                 </Link>
                 <Link
                   href="/policies?tab=shipping"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block text-xs font-medium text-stone-600 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/40"
+                  className="block text-xs text-[#1A3122]/75 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#1A3122]/6"
                 >
-                  🚚 Shipping via DTDC &amp; India Post
+                  Shipping &amp; delivery
                 </Link>
                 <Link
                   href="/policies?tab=return-refund"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block text-xs font-medium text-stone-600 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#EEDCC5]/40"
+                  className="block text-xs text-[#1A3122]/75 hover:text-[#1A3122] py-1.5 px-2 rounded-lg hover:bg-[#1A3122]/6"
                 >
-                  🔄 360° Unboxing &amp; Return Policy
-                </Link>
-              </div>
-
-              <div className="pt-3 border-t border-[#DDD5C7]">
-                <Link
-                  href="/account"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block text-sm font-semibold text-[#1A3122] hover:underline py-2 px-2"
-                >
-                  Customer Account &amp; Orders →
+                  Returns &amp; exchange policy
                 </Link>
               </div>
             </nav>
 
-              <div className="pt-3 border-t border-[#DDD5C7] text-center">
-                <span className="text-[11px] font-medium text-stone-500">
-                  🇮🇳 Pan-India Express Delivery • Free Above ₹999
-                </span>
-              </div>
+            <div className="pt-4 border-t border-[#1A3122]/10">
+              <Link
+                href="/account"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-sm font-medium text-[#1A3122] hover:underline py-1 px-2"
+              >
+                Account &amp; orders
+              </Link>
+            </div>
           </div>
         </div>
       )}
@@ -417,41 +342,41 @@ export function Header() {
       {searchOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#1A3122]/35 backdrop-blur-xs"
             onClick={() => {
               setSearchOpen(false);
               setSearchQuery("");
             }}
           />
-          <div className="relative w-full max-w-2xl bg-[#FAF7F2] border border-[#DDD5C7] shadow-2xl rounded-xl overflow-hidden z-10 animate-in fade-in-0 zoom-in-95">
-            <div className="flex items-center px-4 py-3 border-b border-[#DDD5C7]">
-              <Search className="w-5 h-5 text-stone-400 mr-3" />
+          <div className="relative w-full max-w-2xl bg-[#FAF7F2] border border-[#1A3122]/12 shadow-xl rounded-xl overflow-hidden z-10">
+            <div className="flex items-center px-4 py-3 border-b border-[#1A3122]/10">
+              <Search className="w-4 h-4 text-[#7A8060] mr-3" strokeWidth={1.5} />
               <input
                 type="text"
                 autoFocus
-                placeholder="Search clover necklaces, croissant hoops, anti-tarnish rings..."
+                placeholder="Search kurtas, dresses, linen co-ords, abayas"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent text-[#1A3122] placeholder:text-stone-400 outline-none text-base"
+                className="w-full bg-transparent text-[#1A3122] placeholder:text-[#1A3122]/45 outline-none text-sm"
               />
               <button
                 onClick={() => {
                   setSearchOpen(false);
                   setSearchQuery("");
                 }}
-                className="p-1 rounded-md hover:bg-[#EEDCC5] text-stone-500 hover:text-[#1A3122]"
+                className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1A3122]/8 text-[#1A3122]/70 hover:text-[#1A3122]"
+                aria-label="Close search"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            {/* Quick Live Results */}
             {searchQuery.trim() && (
               <div data-lenis-prevent className="p-4 max-h-96 overflow-y-auto">
                 {searchResults.length > 0 ? (
-                  <div className="space-y-3">
-                    <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">
-                      Matching Products ({searchResults.length})
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-[#7A8060] pb-1">
+                      Matching pieces ({searchResults.length})
                     </p>
                     {searchResults.map((product) => (
                       <Link
@@ -462,21 +387,21 @@ export function Header() {
                           setSearchOpen(false);
                           setSearchQuery("");
                         }}
-                        className="flex items-center gap-4 p-2.5 rounded-lg hover:bg-[#FAF7F2] transition-colors group"
+                        className="flex items-center gap-4 p-2 rounded-lg hover:bg-[#F4EFE6] transition-colors"
                       >
                         <img
                           src={product.images[0]}
                           alt={product.title}
-                          className="w-14 h-14 object-cover rounded-md flex-shrink-0 border border-[#DDD5C7]"
+                          className="w-12 h-12 object-cover rounded-lg flex-shrink-0 border border-[#1A3122]/10"
                         />
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-sm font-semibold text-[#1A3122] group-hover:text-[#1A3122] truncate">
+                          <h4 className="text-sm font-medium text-[#1A3122] truncate">
                             {product.title}
                           </h4>
-                          <p className="text-xs text-stone-500 capitalize">
-                            {product.category}
+                          <p className="text-xs text-[#7A8060] capitalize">
+                            {product.category.replace(/-/g, " ")}
                           </p>
-                          <p className="text-xs font-bold text-[#1A3122] mt-0.5">
+                          <p className="text-xs font-medium tabular-nums text-[#1A3122] mt-0.5">
                             {formatPrice(
                               product.salePrice || product.price,
                               selectedCurrency
@@ -492,15 +417,15 @@ export function Header() {
                           setSearchOpen(false);
                           setSearchQuery("");
                         }}
-                        className="text-xs font-semibold text-[#1A3122] hover:underline"
+                        className="text-xs font-medium text-[#1A3122] hover:underline"
                       >
-                        View all results for &ldquo;{searchQuery}&rdquo; →
+                        View all results for &ldquo;{searchQuery}&rdquo;
                       </Link>
                     </div>
                   </div>
                 ) : (
-                  <div className="py-8 text-center text-stone-500 text-sm">
-                    No products found matching &ldquo;{searchQuery}&rdquo;. Try another term.
+                  <div className="py-8 text-center text-[#1A3122]/60 text-sm">
+                    No clothing found matching &ldquo;{searchQuery}&rdquo;
                   </div>
                 )}
               </div>

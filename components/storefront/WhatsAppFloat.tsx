@@ -13,7 +13,7 @@ export function WhatsAppFloat() {
 
   const phone = storeConfig.brand.contact.whatsappNumber;
   const message = encodeURIComponent(
-    `Hi ${storeConfig.meta.name}! ✨ I am browsing your jewellery collection on your website and would love some assistance with an order.`
+    `Hi ${storeConfig.meta.name}! ✨ I am browsing your clothing collection on your website and would love some assistance with an order.`
   );
   const waUrl = `https://wa.me/${phone}?text=${message}`;
 

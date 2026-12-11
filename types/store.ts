@@ -136,5 +136,6 @@ export interface Order {
   grandTotal: number;
   couponCode?: string;
   paymentMethod: "card" | "cod" | "paypal" | "razorpay";
+  paymentStatus?: string;
   trackingNumber?: string;
 }

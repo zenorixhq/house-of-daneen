@@ -40,6 +40,8 @@ export interface StoreConfig {
     supportedCurrencies: { code: string; symbol: string; name?: string; flag?: string; rate: number }[];
     freeShippingThreshold: number;
     flatShippingFee: number;
+    shippingFeeKerala?: number;
+    shippingFeeOutsideKerala?: number;
     shippingRates: {
       kerala: number;
       outsideKerala: number;

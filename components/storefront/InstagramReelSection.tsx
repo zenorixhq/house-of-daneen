@@ -74,13 +74,10 @@ export function InstagramReelSection() {
     <section className="w-full bg-[#F4EFE6] py-12 sm:py-16 md:py-20 border-t border-[#DDD5C7] text-[#1A3122]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         {/* Section Header */}
-        <div className="text-center space-y-2">
-          <div className="flex items-center justify-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#7A8060]" />
-            <span className="text-[10px] sm:text-xs uppercase tracking-[0.25em] text-[#7A8060] font-semibold block">
-              IN THE HOUSE
-            </span>
-          </div>
+        <div className="text-center space-y-1.5">
+          <span className="text-xs text-[#7A8060] font-medium block">
+            In the house
+          </span>
 
           <a
             href="https://www.instagram.com/houseofdaneen"
@@ -89,10 +86,10 @@ export function InstagramReelSection() {
             className="inline-flex items-center gap-2 font-editorial text-3xl sm:text-5xl md:text-6xl font-normal tracking-tight text-[#1A3122] hover:text-[#7A8060] transition-colors"
           >
             <span>@houseofdaneen</span>
-            <Instagram className="w-6 h-6 sm:w-8 sm:h-8 text-[#C2A265]" />
+            <Instagram className="w-6 h-6 sm:w-7 sm:h-7 text-[#7A8060]" strokeWidth={1.5} />
           </a>
 
-          <p className="text-xs sm:text-sm text-[#1A3122]/70 font-light max-w-md mx-auto">
+          <p className="text-xs sm:text-sm text-[#1A3122]/70 font-normal max-w-md mx-auto">
             Explore our latest clothing silhouettes, breathable fabrics, and styling inspiration.
           </p>
         </div>

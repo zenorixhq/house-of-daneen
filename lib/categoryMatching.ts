@@ -17,6 +17,12 @@ export function normalizeCategorySlug(s: string): string {
     .replace(/[\s_]+/g, "-");
 }
 
+export function isRingCategory(slug?: string): boolean {
+  return false;
+}
+export function isBangleCategory(slug?: string): boolean {
+  return false;
+}
 export function isCategorySlugMatch(catSlug: string, targetSlug: string): boolean {
   if (!catSlug || !targetSlug) return false;
   const a = normalizeCategorySlug(catSlug);

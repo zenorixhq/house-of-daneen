@@ -132,8 +132,8 @@ export function ProductCard({ product }: ProductCardProps) {
             {product.title}
           </h3>
 
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-sm sm:text-base font-bold text-[#1A3122]">
+          <div className="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
+            <span className="text-sm sm:text-base font-medium text-[#1A3122]">
               {formatPrice(effectivePrice, selectedCurrency)}
             </span>
             {salePrice && (
@@ -162,23 +162,23 @@ export function ProductCard({ product }: ProductCardProps) {
           type="button"
           disabled={isOutOfStock}
           onClick={handleQuickAdd}
-          className={`w-full py-2.5 sm:py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all duration-300 mt-2.5 flex items-center justify-center gap-1.5 active:scale-[0.98] relative z-30 pointer-events-auto ${
+          className={`w-full py-2.5 rounded-lg text-xs font-medium transition-colors mt-2.5 flex items-center justify-center gap-1.5 relative z-30 pointer-events-auto ${
             isOutOfStock
-              ? "bg-stone-200 text-stone-400 cursor-not-allowed border border-stone-200"
+              ? "bg-[#1A3122]/10 text-[#1A3122]/40 cursor-not-allowed"
               : isAdded
-              ? "bg-[#7A8060] text-white shadow-sm"
-              : "bg-[#1A3122] hover:bg-[#132419] text-[#EEDCC5] border border-[#C2A265]/30 shadow-sm hover:shadow"
+              ? "bg-[#7A8060] text-white"
+              : "bg-[#1A3122] hover:bg-[#132419] text-[#EEDCC5]"
           }`}
         >
           {isOutOfStock ? (
-            <span>Out of Stock</span>
+            <span>Out of stock</span>
           ) : isAdded ? (
             <>
-              <Check className="w-3.5 h-3.5" />
+              <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Added</span>
             </>
           ) : (
-            <span>Add to Cart</span>
+            <span>Add to bag</span>
           )}
         </button>
       </div>

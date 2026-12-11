@@ -49,6 +49,7 @@ model Order {
   taxTotal        Float    @default(0)
   grandTotal      Float
   paymentMethod   String
+  channel         String   @default("online") // "online" | "pos"
   paymentStatus   String   @default("pending") // pending, paid, failed
   orderStatus     String   @default("processing") // pending, processing, shipped, delivered, cancelled
   razorpayOrderId String?

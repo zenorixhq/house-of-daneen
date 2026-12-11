@@ -28,20 +28,20 @@ export const PRODUCT_FEATURES: ProductFeature[] = [
   {
     id: "premium-steel",
     badge: "Surgical Grade",
-    title: "Premium 316L Steel",
+    title: "Premium Natural Fabrics",
     description: "Crafted in surgical-grade 316L stainless steel with 18K real gold PVD coating for mirror brilliance.",
     icon: Sparkles,
     policyTab: "care-guide",
     linkText: "View Care Guide",
   },
   {
-    id: "waterproof-anti-tarnish",
-    badge: "100% Waterproof",
-    title: "100% Anti-Tarnish & Waterproof",
+    id: "breathable-breathable",
+    badge: "100% breathable",
+    title: "Breathable & Small-Batch",
     description: "Wear in shower, swimming pool, gym workouts, and daily wear without fading, discoloration, or green marks.",
     icon: Droplets,
     policyTab: "care-guide",
-    linkText: "Waterproof Specs",
+    linkText: "breathable Specs",
   },
   {
     id: "guaranteed-authenticity",
@@ -181,7 +181,7 @@ export function ProductFeatureSlider({ onOpenPolicy, className = "" }: ProductFe
       tabIndex={0}
       role="region"
       aria-roledescription="carousel"
-      aria-label="Jewelry Features & Store Policies"
+      aria-label="clothing Features & Store Policies"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}

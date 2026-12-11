@@ -174,7 +174,7 @@ export function ProductDetailClient({
             href="/products"
             className="px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-xs tracking-wider uppercase hover:bg-primary/90 transition-all shadow-sm"
           >
-            Explore All Jewelry
+            Explore All clothing
           </Link>
           <Link
             href="/"
@@ -362,7 +362,7 @@ export function ProductDetailClient({
     }
     return {
       slug: target || "all",
-      name: target ? target.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Jewelry",
+      name: target ? target.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "clothing",
     };
   }, [product?.category]);
 
@@ -489,7 +489,7 @@ export function ProductDetailClient({
               </div>
               <span className="text-muted-foreground">•</span>
               <span className="text-emerald-600 font-semibold flex items-center gap-1">
-                <ShieldCheck className="w-4 h-4" /> 100% Anti-Tarnish & Waterproof
+                <ShieldCheck className="w-4 h-4" /> Breathable & Small-Batch
               </span>
             </div>
 
@@ -789,7 +789,7 @@ export function ProductDetailClient({
             <div className="grid grid-cols-3 gap-2 pt-4 border-t border-border text-center text-xs">
               <div className="p-2.5 rounded-xl bg-card border border-border/80 space-y-1">
                 <ShieldCheck className="w-4 h-4 mx-auto text-primary" />
-                <p className="font-bold text-foreground">Anti-Tarnish</p>
+                <p className="font-bold text-foreground">breathable</p>
                 <p className="text-[10px] text-muted-foreground">316L Grade</p>
               </div>
               <div className="p-2.5 rounded-xl bg-card border border-border/80 space-y-1">
@@ -899,7 +899,7 @@ export function ProductDetailClient({
             <div>
               <h2 className="text-lg sm:text-2xl font-bold text-foreground">You May Also Appreciate</h2>
               <p className="text-xs text-muted-foreground hidden sm:block">
-                Matching waterproof & anti-tarnish everyday jewelry pieces.
+                Matching breathable & breathable everyday clothing pieces.
               </p>
             </div>
             <Link

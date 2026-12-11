@@ -12,6 +12,7 @@ import {
   X,
   Search,
   ArrowDown,
+  ChevronDown,
 } from "lucide-react";
 
 const BATCH_SIZE = 12;
@@ -65,12 +66,14 @@ function ProductCatalogContent() {
   });
   const [selectedColor, setSelectedColor] = useState<string>("all");
   const [selectedType, setSelectedType] = useState<string>("all");
+  const [selectedSize, setSelectedSize] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState<string>(initialSearch);
   const [priceRange, setPriceRange] = useState<string>("all");
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<string>("featured");
   const [visibleCount, setVisibleCount] = useState<number>(BATCH_SIZE);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(false);
+  const [sortMenuOpen, setSortMenuOpen] = useState<boolean>(false);
 
   // Sentinel ref for infinite scroll
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -97,7 +100,7 @@ function ProductCatalogContent() {
   // Reset batch count when filters change
   useEffect(() => {
     setVisibleCount(BATCH_SIZE);
-  }, [selectedCategory, selectedColor, selectedType, searchTerm, priceRange, inStockOnly, sortBy]);
+  }, [selectedCategory, selectedColor, selectedType, selectedSize, searchTerm, priceRange, inStockOnly, sortBy]);
 
   // Sync category when browser back / forward buttons change urlCategory
   useEffect(() => {
@@ -156,6 +159,24 @@ function ProductCatalogContent() {
     return Array.from(set).sort();
   }, [products]);
 
+  const availableSizes = useMemo(() => {
+    const order = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
+    const set = new Set<string>();
+    products.forEach((p) => {
+      p.variantAttributes
+        ?.find((a) => a.name.toLowerCase() === "size")
+        ?.options.forEach((s) => set.add(s));
+    });
+    return Array.from(set).sort((a, b) => {
+      const ia = order.indexOf(a);
+      const ib = order.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b);
+    });
+  }, [products]);
+
   // Filter & Sort Logic
   const filteredProducts = useMemo(() => {
     return products
@@ -184,6 +205,16 @@ function ProductCatalogContent() {
                 attr.options.some((opt) => opt.toLowerCase() === selectedColor.toLowerCase())
             );
           if (!hasColor) return false;
+        }
+
+        // Size filter
+        if (selectedSize !== "all") {
+          const hasSize = p.variantAttributes?.some(
+            (attr) =>
+              attr.name.toLowerCase() === "size" &&
+              attr.options.some((opt) => opt.toLowerCase() === selectedSize.toLowerCase())
+          );
+          if (!hasSize) return false;
         }
 
         // Search filter
@@ -240,7 +271,7 @@ function ProductCatalogContent() {
         if (timeB !== timeA) return timeB - timeA;
         return 0;
       });
-  }, [products, selectedCategory, searchTerm, priceRange, inStockOnly, sortBy]);
+  }, [products, selectedCategory, selectedColor, selectedType, selectedSize, searchTerm, priceRange, inStockOnly, sortBy]);
 
   const displayedProducts = useMemo(() => {
     return filteredProducts.slice(0, visibleCount);
@@ -270,6 +301,9 @@ function ProductCatalogContent() {
 
   const resetFilters = () => {
     handleSelectCategory("all");
+    setSelectedColor("all");
+    setSelectedType("all");
+    setSelectedSize("all");
     setSearchTerm("");
     setPriceRange("all");
     setInStockOnly(false);
@@ -279,6 +313,9 @@ function ProductCatalogContent() {
 
   const hasActiveFilters =
     selectedCategory !== "all" ||
+    selectedColor !== "all" ||
+    selectedType !== "all" ||
+    selectedSize !== "all" ||
     searchTerm !== "" ||
     priceRange !== "all" ||
     inStockOnly;
@@ -304,27 +341,27 @@ function ProductCatalogContent() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-      {/* 1. Category Header & Count (Exact Reference Style: e.g. "Bangles" / "41 pieces") */}
-      <div className="space-y-0.5">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-[#1C1917]">
+      {/* 1. Category Header & Count */}
+      <div className="space-y-1">
+        <h1 className="font-editorial text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-[#1A3122]">
           {currentCategoryName}
         </h1>
-        <p className="text-xs sm:text-sm text-stone-400 font-normal">
+        <p className="text-xs sm:text-sm text-[#7A8060] tabular-nums">
           {filteredProducts.length} pieces
         </p>
       </div>
 
-      {/* 2. Horizontal Category Filter Pills (Exact Reference Style) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pt-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+      {/* 2. Collection Filter Bar */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0">
         <button
           onClick={() => handleSelectCategory("all")}
-          className={`px-5 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
+          className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
             selectedCategory === "all"
-              ? "bg-[#2B2725] text-white shadow-xs"
-              : "bg-stone-100/90 hover:bg-stone-200/70 text-stone-600 border border-stone-200/60"
+              ? "bg-[#1A3122] text-[#EEDCC5]"
+              : "bg-[#FAF7F2] hover:bg-[#EEDCC5]/50 text-[#1A3122]/80 border border-[#1A3122]/12"
           }`}
         >
-          All Pieces
+          All pieces
         </button>
 
         {sortedCategoryList.map((cat) => {
@@ -333,10 +370,10 @@ function ProductCatalogContent() {
             <button
               key={cat.id || cat.slug}
               onClick={() => handleSelectCategory(cat.slug)}
-              className={`px-5 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
+              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
                 isActive
-                  ? "bg-[#2B2725] text-white shadow-xs"
-                  : "bg-stone-100/90 hover:bg-stone-200/70 text-stone-600 border border-stone-200/60"
+                  ? "bg-[#1A3122] text-[#EEDCC5]"
+                  : "bg-[#FAF7F2] hover:bg-[#EEDCC5]/50 text-[#1A3122]/80 border border-[#1A3122]/12"
               }`}
             >
               {cat.name.replace(/\s*Collection/gi, "").trim()}
@@ -344,6 +381,281 @@ function ProductCatalogContent() {
           );
         })}
       </div>
+
+      {/* 2b. Clean Filter & Sort Toolbar */}
+      <div className="flex items-center justify-between gap-3 pt-1 pb-2 border-b border-[#1A3122]/10">
+        <button
+          type="button"
+          onClick={() => setFilterDrawerOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FAF7F2] border border-[#1A3122]/15 text-xs sm:text-sm font-medium text-[#1A3122] hover:bg-[#EEDCC5]/40 transition-colors"
+        >
+          <SlidersHorizontal className="w-4 h-4 text-[#7A8060]" strokeWidth={1.5} />
+          <span>Filter</span>
+          {[selectedType !== "all", selectedSize !== "all", selectedColor !== "all", inStockOnly].filter(Boolean).length > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-[#1A3122] text-[#EEDCC5] text-[10px] tabular-nums">
+              {[selectedType !== "all", selectedSize !== "all", selectedColor !== "all", inStockOnly].filter(Boolean).length}
+            </span>
+          )}
+        </button>
+
+        {/* Sort By Dropdown */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setSortMenuOpen((prev) => !prev)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FAF7F2] border border-[#1A3122]/15 text-xs sm:text-sm font-medium text-[#1A3122] hover:bg-[#EEDCC5]/40 transition-colors"
+          >
+            <span>
+              Sort:{" "}
+              {sortBy === "featured"
+                ? "Featured"
+                : sortBy === "newest"
+                ? "Newest"
+                : sortBy === "price-asc"
+                ? "Price: Low to High"
+                : sortBy === "price-desc"
+                ? "Price: High to Low"
+                : "Top Rated"}
+            </span>
+            <ChevronDown className="w-4 h-4 text-[#7A8060]" strokeWidth={1.5} />
+          </button>
+
+          {sortMenuOpen && (
+            <div className="absolute right-0 top-full mt-1.5 w-48 bg-[#FAF7F2] border border-[#1A3122]/15 rounded-xl shadow-lg py-1.5 z-30">
+              {[
+                { id: "featured", label: "Featured" },
+                { id: "newest", label: "Newest" },
+                { id: "price-asc", label: "Price: Low to High" },
+                { id: "price-desc", label: "Price: High to Low" },
+                { id: "rating", label: "Top Rated" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setSortBy(opt.id);
+                    setSortMenuOpen(false);
+                  }}
+                  className={`w-full text-left px-3.5 py-2 text-xs transition-colors ${
+                    sortBy === opt.id
+                      ? "bg-[#1A3122] text-[#EEDCC5] font-medium"
+                      : "text-[#1A3122] hover:bg-[#EEDCC5]/40"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Active Filter Chips */}
+      {(selectedType !== "all" || selectedSize !== "all" || selectedColor !== "all" || inStockOnly) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedType !== "all" && (
+            <button
+              type="button"
+              onClick={() => setSelectedType("all")}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A3122]/8 text-[#1A3122] text-xs font-medium hover:bg-[#1A3122]/15"
+            >
+              <span>Type: {selectedType}</span>
+              <X className="w-3 h-3" />
+            </button>
+          )}
+          {selectedSize !== "all" && (
+            <button
+              type="button"
+              onClick={() => setSelectedSize("all")}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A3122]/8 text-[#1A3122] text-xs font-medium hover:bg-[#1A3122]/15"
+            >
+              <span>Size: {selectedSize}</span>
+              <X className="w-3 h-3" />
+            </button>
+          )}
+          {selectedColor !== "all" && (
+            <button
+              type="button"
+              onClick={() => setSelectedColor("all")}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A3122]/8 text-[#1A3122] text-xs font-medium hover:bg-[#1A3122]/15"
+            >
+              <span>Color: {selectedColor}</span>
+              <X className="w-3 h-3" />
+            </button>
+          )}
+          {inStockOnly && (
+            <button
+              type="button"
+              onClick={() => setInStockOnly(false)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A3122]/8 text-[#1A3122] text-xs font-medium hover:bg-[#1A3122]/15"
+            >
+              <span>In stock only</span>
+              <X className="w-3 h-3" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="text-xs text-[#7A8060] hover:text-[#1A3122] underline ml-1"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {/* Filter Drawer / Modal */}
+      {filterDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div
+            className="fixed inset-0 bg-[#1A3122]/35 backdrop-blur-xs"
+            onClick={() => setFilterDrawerOpen(false)}
+          />
+          <div className="relative w-full max-w-sm bg-[#FAF7F2] text-[#1A3122] h-full shadow-2xl flex flex-col justify-between p-6 z-10 border-l border-[#DDD5C7] overflow-y-auto">
+            <div className="space-y-6">
+              <div className="flex items-center justify-between pb-3 border-b border-[#DDD5C7]">
+                <h2 className="text-base font-medium text-[#1A3122]">Filter</h2>
+                <button
+                  type="button"
+                  onClick={() => setFilterDrawerOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-[#1A3122]/8"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {availableTypes.length > 0 && (
+                <div className="space-y-2">
+                  <span className="text-xs font-medium text-[#7A8060] block">Type</span>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedType("all")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                        selectedType === "all"
+                          ? "bg-[#1A3122] text-[#EEDCC5]"
+                          : "bg-[#F4EFE6] text-[#1A3122] border border-[#DDD5C7]"
+                      }`}
+                    >
+                      All
+                    </button>
+                    {availableTypes.map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setSelectedType(type)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                          selectedType === type
+                            ? "bg-[#1A3122] text-[#EEDCC5]"
+                            : "bg-[#F4EFE6] text-[#1A3122] border border-[#DDD5C7]"
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {availableSizes.length > 0 && (
+                <div className="space-y-2">
+                  <span className="text-xs font-medium text-[#7A8060] block">Size</span>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSize("all")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                        selectedSize === "all"
+                          ? "bg-[#1A3122] text-[#EEDCC5]"
+                          : "bg-[#F4EFE6] text-[#1A3122] border border-[#DDD5C7]"
+                      }`}
+                    >
+                      All
+                    </button>
+                    {availableSizes.map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSelectedSize(sz)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                          selectedSize === sz
+                            ? "bg-[#1A3122] text-[#EEDCC5]"
+                            : "bg-[#F4EFE6] text-[#1A3122] border border-[#DDD5C7]"
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {availableColors.length > 0 && (
+                <div className="space-y-2">
+                  <span className="text-xs font-medium text-[#7A8060] block">Color</span>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedColor("all")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                        selectedColor === "all"
+                          ? "bg-[#1A3122] text-[#EEDCC5]"
+                          : "bg-[#F4EFE6] text-[#1A3122] border border-[#DDD5C7]"
+                      }`}
+                    >
+                      All
+                    </button>
+                    {availableColors.map((c) => (
+                      <button
+                        key={c.name}
+                        type="button"
+                        onClick={() => setSelectedColor(c.name)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                          selectedColor === c.name
+                            ? "bg-[#1A3122] text-[#EEDCC5]"
+                            : "bg-[#F4EFE6] text-[#1A3122] border border-[#DDD5C7]"
+                        }`}
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                          style={{ backgroundColor: c.hex }}
+                        />
+                        <span>{c.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <label className="flex items-center gap-2.5 text-xs font-medium text-[#1A3122] cursor-pointer pt-2">
+                <input
+                  type="checkbox"
+                  checked={inStockOnly}
+                  onChange={(e) => setInStockOnly(e.target.checked)}
+                  className="rounded border-[#DDD5C7]"
+                />
+                <span>In stock only</span>
+              </label>
+            </div>
+
+            <div className="pt-4 border-t border-[#DDD5C7] grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="py-2.5 rounded-xl border border-[#DDD5C7] text-xs font-medium text-[#1A3122] hover:bg-[#F4EFE6]"
+              >
+                Clear all
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterDrawerOpen(false)}
+                className="py-2.5 rounded-xl bg-[#1A3122] text-[#EEDCC5] text-xs font-medium hover:bg-[#132419]"
+              >
+                View ({filteredProducts.length})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 3. Search Bar & Filters/Sort Toolbar (Exact Reference Style) */}
       <div className="flex items-center justify-between gap-3 pt-1 pb-2 border-b border-stone-200/60">

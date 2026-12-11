@@ -17,7 +17,7 @@ export function AnnouncementBar() {
 
   const tickerItems = [
     "✨ Free Pan-India Delivery on Orders Above ₹999",
-    "💎 100% Anti-Tarnish & Waterproof Luxury Jewellery",
+    "💎 Breathable & Small-Batch Contemporary Clothing",
     "⚡ Kerala Express Delivery ₹50 • Outside Kerala ₹70",
     "House of Daneen • Wear Your Confidence",
     "Secure Online Payment & Instant Razorpay Checkout",

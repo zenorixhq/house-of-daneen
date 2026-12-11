@@ -78,7 +78,7 @@ export function PolicyModal({
     { id: "size-guide", label: "Size Guide", icon: Ruler, badge: "Bangles & Rings" },
     { id: "return-refund", label: "Return & Refund", icon: RotateCcw, badge: "Important" },
     { id: "ordering-instructions", label: "Before Ordering", icon: AlertCircle, badge: "Must Read" },
-    { id: "care-guide", label: "Jewelry Care", icon: Sparkles, badge: "316L Steel" },
+    { id: "care-guide", label: "Fabric & Garment Care", icon: Sparkles, badge: "Natural Fabrics" },
     { id: "shipping", label: "Shipping Policy", icon: Truck, badge: "DTDC & India Post" },
   ];
 
@@ -181,7 +181,7 @@ export function PolicyModal({
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    Ring Size Guide
+                    Apparel Size Guide
                   </button>
                   <button
                     type="button"
@@ -197,7 +197,7 @@ export function PolicyModal({
                 </div>
               </div>
 
-              {/* ================= RING SIZE GUIDE ================= */}
+              {/* ================= Apparel Size Guide ================= */}
               {sizeSubTab === "ring" && (
                 <div className="space-y-6 animate-in fade-in-50">
                   {/* 1. SIZE CHART */}
@@ -457,7 +457,7 @@ export function PolicyModal({
                     <span>No Cancellations, Returns or Refunds</span>
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Once an order has been confirmed and placed with House of Daneen, cancellations, returns, or refunds are strictly NOT accepted under any conditions. Please review your selected jewelry pieces, sizing, and shipping address carefully prior to confirming your order.
+                    Once an order has been confirmed and placed with House of Daneen, cancellations, returns, or refunds are strictly NOT accepted under any conditions. Please review your selected clothing pieces, sizing, and shipping address carefully prior to confirming your order.
                   </p>
                 </div>
 
@@ -621,21 +621,21 @@ export function PolicyModal({
           )}
 
           {/* ======================================================== */}
-          {/* TAB 4: JEWELRY CARE GUIDE                               */}
+          {/* TAB 4: Fabric & Garment Care GUIDE                               */}
           {/* ======================================================== */}
           {activeTab === "care-guide" && (
             <div className="space-y-6 animate-in fade-in-50">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-4">
                 <div>
                   <h4 className="text-xl font-bold text-foreground">
-                    Jewelry Care Guide (316L Grade Steel)
+                    Fabric & Garment Care Guide (316L Grade Steel)
                   </h4>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    How to care for your anti-tarnish, waterproof everyday luxury pieces.
+                    How to care for your breathable, breathable everyday luxury pieces.
                   </p>
                 </div>
                 <span className="self-start sm:self-auto text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                  100% Waterproof Certified
+                  100% breathable Certified
                 </span>
               </div>
 
@@ -669,7 +669,7 @@ export function PolicyModal({
                   <div className="p-3.5 rounded-xl bg-card border border-border/80 flex items-start gap-3">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
                     <div>
-                      <strong className="text-foreground">Waterproof & Shower Safe:</strong>
+                      <strong className="text-foreground">breathable & Shower Safe:</strong>
                       <p className="text-muted-foreground mt-0.5 leading-relaxed">
                         You can wear your House of Daneen pieces freely in the shower, gym, pool, ocean, or while washing hands. They will not rust, fade, or tarnish.
                       </p>
@@ -681,7 +681,7 @@ export function PolicyModal({
                     <div>
                       <strong className="text-foreground">Perfumes & Lotions:</strong>
                       <p className="text-muted-foreground mt-0.5 leading-relaxed">
-                        While 316L surgical-grade steel does not oxidize, harsh chemicals in perfumes or body mists can leave a dull film over high-polish gold. We recommend applying cosmetics first, allowing them to dry, then putting on your jewelry.
+                        While 316L surgical-grade steel does not oxidize, harsh chemicals in perfumes or body mists can leave a dull film over high-polish gold. We recommend applying cosmetics first, allowing them to dry, then putting on your clothing.
                       </p>
                     </div>
                   </div>

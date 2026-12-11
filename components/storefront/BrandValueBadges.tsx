@@ -14,7 +14,7 @@ export function BrandValueBadges() {
 
   const badges = [
     {
-      title: "Anti-Tarnish",
+      title: "breathable",
       desc: "Never fades, oxidizes, or turns green",
       icon: (
         <svg viewBox="0 0 48 48" className="w-7 h-7 text-[#C2A265]" fill="none" stroke="currentColor" strokeWidth="2">
@@ -41,7 +41,7 @@ export function BrandValueBadges() {
       ),
     },
     {
-      title: "Waterproof",
+      title: "breathable",
       desc: "Wear in shower, pool, gym & rain",
       icon: (
         <svg viewBox="0 0 48 48" className="w-7 h-7 text-[#C2A265]" fill="none" stroke="currentColor" strokeWidth="2">
@@ -241,7 +241,7 @@ export function BrandValueBadges() {
             >
               <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs md:text-sm font-semibold tracking-wide sm:tracking-widest uppercase text-[#806631] truncate">
                 <span className="text-[#C2A265] text-[10px] sm:text-xs shrink-0">✦</span>
-                <span className="truncate">FREE DELIVERY ABOVE ₹999 • 100% WATERPROOF & ANTI-TARNISH</span>
+                <span className="truncate">FREE DELIVERY ABOVE ₹999 • 100% breathable & breathable</span>
                 <span className="text-[#C2A265] text-[10px] sm:text-xs hidden md:inline shrink-0">✦</span>
               </div>
 

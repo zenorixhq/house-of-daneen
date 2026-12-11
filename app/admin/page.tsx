@@ -1,22 +1,14 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { storeConfig } from "@/config/store.config";
 import { sampleOrders, categories as defaultCategories } from "@/data/mockData";
 import { useProductStore } from "@/store/useProductStore";
 import { formatPrice } from "@/lib/utils";
-import { Order, OrderStatus, Product, Category } from "@/types/store";
+import { Order, OrderStatus, Product, Category, CartItem } from "@/types/store";
 import { RING_SPECIFIC_SIZES, BANGLE_SPECIFIC_SIZES } from "@/lib/productSizes";
-import { getColorSwatch, getLinkedColorProducts } from "@/lib/productColors";
-import { matchesCategory, normalizeCategorySlug } from "@/lib/categoryMatching";
-
-const isRingCategory = (cat: string) => cat === "rings" || cat === "ring";
-const isBangleCategory = (cat: string) =>
-  cat === "bangles-kada" || cat === "bangles" || cat === "bangle" || cat === "kada" || cat === "kadas";
-const isNecklaceCategory = (cat: string) =>
-  cat === "necklaces-and-chains" || cat === "necklaces" || cat === "necklace" || cat === "chains" || cat === "chain";
-const isSizableCategory = (cat: string) => isRingCategory(cat) || isBangleCategory(cat);
+import { matchesCategory, normalizeCategorySlug, isRingCategory, isBangleCategory } from "@/lib/categoryMatching";
 import {
   TrendingUp,
   ShoppingBag,
@@ -50,16 +42,16 @@ import {
   Instagram,
   Camera,
   Sparkles,
-  Cloud,
-  Loader2,
-  ArrowUp,
-  ArrowDown,
+  MessageCircle,
+  Copy,
   Check,
+  RefreshCw,
+  AlertTriangle,
   Filter,
-  ChevronDown,
 } from "lucide-react";
 import { upload } from "@vercel/blob/client";
-import { WhatsAppConfirmationModal } from "@/components/admin/WhatsAppConfirmationModal";
+import { useSiteImages } from "@/hooks/useSiteImages";
+import { SiteImagesConfig, defaultSiteImages } from "@/types/siteImages";
 
 export default function AdminDashboardPage() {
   // Authentication State
@@ -68,12 +60,11 @@ export default function AdminDashboardPage() {
   const [loginPassword, setLoginPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
-  const [selectedOrderForWhatsApp, setSelectedOrderForWhatsApp] = useState<Order | null>(null);
 
   const [orders, setOrders] = useState<Order[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("daneen_admin_orders");
+        const cached = sessionStorage.getItem("alnaya_admin_orders");
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -89,35 +80,86 @@ export default function AdminDashboardPage() {
   const addProduct = useProductStore((s) => s.addProduct);
   const updateProduct = useProductStore((s) => s.updateProduct);
   const deleteProduct = useProductStore((s) => s.deleteProduct);
-  const signatureCoutureIds = useProductStore((s) => s.signatureCoutureIds);
-  const fetchSignatureCouture = useProductStore((s) => s.fetchSignatureCouture);
-  const setSignatureCoutureIds = useProductStore((s) => s.setSignatureCoutureIds);
-  const toggleSignatureCoutureProduct = useProductStore((s) => s.toggleSignatureCoutureProduct);
 
-  const [activeTab, setActiveTab] = useState<"overview" | "orders" | "inventory" | "config" | "reviews" | "collections" | "reels" | "signature">("inventory");
+  const [activeTab, setActiveTab] = useState<"overview" | "orders" | "inventory" | "config" | "reviews" | "collections" | "reels" | "site-images">("inventory");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("all");
-  const [signatureSearchQuery, setSignatureSearchQuery] = useState("");
-  const [isUpdatingSignature, setIsUpdatingSignature] = useState(false);
-  const [isMigratingBlob, setIsMigratingBlob] = useState(false);
-  const [migrationMessage, setMigrationMessage] = useState<string | null>(null);
+
+  // Website Storefront Images State
+  const { images: siteImages, updateImages: updateSiteImages, refresh: refreshSiteImages } = useSiteImages();
+  const [localSiteImages, setLocalSiteImages] = useState<SiteImagesConfig>(siteImages);
+  const [isSavingSiteImages, setIsSavingSiteImages] = useState(false);
+  const [siteImagesSaveSuccess, setSiteImagesSaveSuccess] = useState(false);
+  const [uploadingImageKey, setUploadingImageKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLocalSiteImages(siteImages);
+  }, [siteImages]);
+
+  const handleSiteImageUpload = async (key: keyof SiteImagesConfig, file: File) => {
+    try {
+      setUploadingImageKey(key);
+      setUploadProgressText(`Uploading ${file.name}...`);
+      const publicUrl = await uploadFileToServer(file, "images");
+      if (!publicUrl) throw new Error("Image upload failed");
+
+      const updated = { ...localSiteImages, [key]: publicUrl };
+      setLocalSiteImages(updated);
+      await updateSiteImages({ [key]: publicUrl });
+      setSiteImagesSaveSuccess(true);
+      setTimeout(() => setSiteImagesSaveSuccess(false), 3500);
+    } catch (err: any) {
+      console.error(`Error uploading site image for ${key}:`, err);
+      alert("Failed to upload image: " + (err.message || "Unknown error"));
+    } finally {
+      setUploadingImageKey(null);
+      setUploadProgressText("");
+    }
+  };
+
+  const handleSaveAllSiteImages = async () => {
+    try {
+      setIsSavingSiteImages(true);
+      const ok = await updateSiteImages(localSiteImages);
+      if (ok) {
+        setSiteImagesSaveSuccess(true);
+        setTimeout(() => setSiteImagesSaveSuccess(false), 3500);
+      } else {
+        throw new Error("Server could not save images");
+      }
+    } catch (err: any) {
+      alert("Failed to save changes: " + (err.message || "Unknown error"));
+    } finally {
+      setIsSavingSiteImages(false);
+    }
+  };
+
+  const handleResetSiteImage = async (key: keyof SiteImagesConfig) => {
+    if (!confirm(`Reset this image to the original factory default?`)) return;
+    const defaultUrl = defaultSiteImages[key];
+    const updated = { ...localSiteImages, [key]: defaultUrl };
+    setLocalSiteImages(updated);
+    await updateSiteImages({ [key]: defaultUrl });
+    setSiteImagesSaveSuccess(true);
+    setTimeout(() => setSiteImagesSaveSuccess(false), 3500);
+  };
 
   // Curated Collections (Category Cards) State
   const [categoriesList, setCategoriesList] = useState<Category[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("daneen_categories");
+        const cached = sessionStorage.getItem("alnaya_categories") || localStorage.getItem("alnaya_categories_v8");
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0 && !parsed.some((c: any) => c.image?.includes("photo-1573408301185"))) {
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            parsed.sort((a: Category, b: Category) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
             return parsed;
           }
-          sessionStorage.removeItem("daneen_categories");
         }
       } catch (e) {}
     }
     return defaultCategories;
   });
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("all");
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [categoryForm, setCategoryForm] = useState<{
@@ -133,25 +175,15 @@ export default function AdminDashboardPage() {
     slug: "",
     description: "",
     image: "",
-    order: "",
+    order: 1,
   });
   const [updatingCatId, setUpdatingCatId] = useState<string | null>(null);
-
-  // Sorted categories by order numbering (1 = first, 2 = second, etc.)
-  const sortedCategories = useMemo(() => {
-    return [...categoriesList].sort((a, b) => {
-      const orderA = typeof a.order === "number" ? a.order : 999;
-      const orderB = typeof b.order === "number" ? b.order : 999;
-      if (orderA !== orderB) return orderA - orderB;
-      return (a.name || "").localeCompare(b.name || "");
-    });
-  }, [categoriesList]);
 
   // Reviews, Video Reels, Screenshots & Instagram Videos State
   const [reviewsList, setReviewsList] = useState<any[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("daneen_admin_reviews");
+        const cached = sessionStorage.getItem("alnaya_admin_reviews");
         if (cached) return JSON.parse(cached);
       } catch (e) {}
     }
@@ -160,13 +192,8 @@ export default function AdminDashboardPage() {
   const [videosList, setVideosList] = useState<any[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("daneen_admin_videos");
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && !parsed.some((v: any) => v.poster?.includes("photo-1611591475806-039775089201"))) {
-            return parsed;
-          }
-        }
+        const cached = sessionStorage.getItem("alnaya_admin_videos");
+        if (cached) return JSON.parse(cached);
       } catch (e) {}
     }
     return [];
@@ -174,13 +201,8 @@ export default function AdminDashboardPage() {
   const [feedbackScreenshotsList, setFeedbackScreenshotsList] = useState<any[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("daneen_admin_screenshots");
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && !parsed.some((s: any) => s.imageUrl?.includes("photo-1611591475806-039775089201"))) {
-            return parsed;
-          }
-        }
+        const cached = sessionStorage.getItem("alnaya_admin_screenshots");
+        if (cached) return JSON.parse(cached);
       } catch (e) {}
     }
     return [];
@@ -188,13 +210,16 @@ export default function AdminDashboardPage() {
   const [instagramVideosList, setInstagramVideosList] = useState<any[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const cached = sessionStorage.getItem("daneen_admin_instavideos");
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && !parsed.some((v: any) => v.poster?.includes("photo-1611591475806-039775089201"))) {
-            return parsed;
-          }
+        const cached = sessionStorage.getItem("alnaya_admin_instavideos");
+        if (
+          cached &&
+          !cached.toLowerCase().includes("gleamnest") &&
+          !cached.includes("radiant finish") &&
+          !cached.includes("data:image")
+        ) {
+          return JSON.parse(cached);
         }
+        sessionStorage.removeItem("alnaya_admin_instavideos");
       } catch (e) {}
     }
     return [];
@@ -219,6 +244,9 @@ export default function AdminDashboardPage() {
     customerName: "",
     location: "Kerala, India",
     piece: "",
+    productTitle: "",
+    productSlug: "",
+    productPrice: 150,
     imageUrl: "",
     caption: "",
     date: "Verified Recent Buyer",
@@ -226,7 +254,7 @@ export default function AdminDashboardPage() {
 
   const [instaVideoForm, setInstaVideoForm] = useState({
     title: "Jewelry Styling Reel",
-    handle: "@houseofdaneen",
+    handle: "@alnaya.in",
     caption: "",
     videoUrl: "",
     poster: "",
@@ -255,102 +283,98 @@ export default function AdminDashboardPage() {
     category: string;
     price: string;
     salePrice: string;
+    priceQatar: string;
+    salePriceQatar: string;
     stockCount: string;
     shortDescription: string;
     description: string;
     imageUrl: string;
     images: string[];
+    newImageUrlInput: string;
     featured: boolean;
     isBestSeller: boolean;
     isNewArrival: boolean;
-    inSignatureCouture: boolean;
     sizingType: "adjustable" | "sizes";
     selectedSizes: string[];
     sizeStock: Record<string, number>;
-    selectedColors: string[];
-    colorImages: Record<string, string>;
   }>({
     title: "",
-    category: "bracelets",
+    category: "necklaces-and-chains",
     price: "",
     salePrice: "",
+    priceQatar: "",
+    salePriceQatar: "",
     stockCount: "10",
     shortDescription: "",
     description: "",
     imageUrl: "",
     images: [],
+    newImageUrlInput: "",
     featured: false,
     isBestSeller: false,
     isNewArrival: true,
-    inSignatureCouture: false,
     sizingType: "adjustable",
     selectedSizes: [...RING_SPECIFIC_SIZES],
     sizeStock: {},
-    selectedColors: [],
-    colorImages: {},
   });
-  const [newImageUrlInput, setNewImageUrlInput] = useState("");
-  const [customColorInput, setCustomColorInput] = useState("");
 
   const fetchReviewsAndVideos = () => {
-    fetch("/api/reviews")
+    fetch(`/api/reviews?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.reviews)) {
           setReviewsList(data.reviews);
-          try { sessionStorage.setItem("daneen_admin_reviews", JSON.stringify(data.reviews)); } catch (e) {}
+          try { sessionStorage.setItem("alnaya_admin_reviews", JSON.stringify(data.reviews)); } catch (e) {}
         }
         if (Array.isArray(data.videoReels)) {
-          const cleanVideos = data.videoReels.map((v: any) => ({
-            ...v,
-            poster: (v.poster?.startsWith("data:image/webp") || v.poster?.includes("photo-1611591475806-039775089201") || !v.poster)
-              ? "/images/noomis-brand-card.png"
-              : v.poster,
-          }));
-          setVideosList(cleanVideos);
-          try { sessionStorage.setItem("daneen_admin_videos", JSON.stringify(cleanVideos)); } catch (e) {}
+          setVideosList(data.videoReels);
+          try { sessionStorage.setItem("alnaya_admin_videos", JSON.stringify(data.videoReels)); } catch (e) {}
         }
         if (Array.isArray(data.feedbackScreenshots)) {
-          const cleanScreenshots = data.feedbackScreenshots.map((s: any) => {
-            let img = (s.imageUrl || "").trim();
-            if (!img || img.includes("photo-1611591475806-039775089201")) {
-              img = "/uploads/screenshots/customer-review-whatsapp-1.jpg";
-            }
-            return { ...s, imageUrl: img };
-          });
-          setFeedbackScreenshotsList(cleanScreenshots);
-          try { sessionStorage.setItem("daneen_admin_screenshots", JSON.stringify(cleanScreenshots)); } catch (e) {}
+          setFeedbackScreenshotsList(data.feedbackScreenshots);
+          try { sessionStorage.setItem("alnaya_admin_screenshots", JSON.stringify(data.feedbackScreenshots)); } catch (e) {}
         }
         if (Array.isArray(data.instagramVideos)) {
-          const cleanInsta = data.instagramVideos
-            .filter((v: any) => !String(v.id || "").startsWith("fth-panel-") && v.id !== "insta-1" && v.id !== "insta-2")
-            .map((v: any) => ({
+          const cleanInsta = data.instagramVideos.map((v: any, idx: number) => {
+            let poster = v.poster;
+            if (!poster || typeof poster !== "string" || poster.includes("radiant finish") || (poster.startsWith("data:") && poster.length > 50000)) {
+              poster = `/images/follow-house/panel-${(idx % 5) + 1}.jpg`;
+            }
+            return {
               ...v,
-              handle: (v.handle && !v.handle.toLowerCase().includes("alnaya") && !v.handle.toLowerCase().includes("gleam") && v.handle !== "@noomiscouture" && v.handle !== "@noomis.in") ? v.handle : "@houseofdaneen",
-              caption: (v.caption || "").replace(/alnaya\.in/gi, "houseofdaneen").replace(/gleamnest/gi, "houseofdaneen").replace(/@noomiscouture/gi, "@houseofdaneen").replace(/@noomis\.in/gi, "@houseofdaneen").replace(/alnaya/gi, "House of Daneen"),
-              instagramLink: (v.instagramLink || "").includes("noomis.in") || (v.instagramLink || "").includes("noomiscouture") || (v.instagramLink || "").toLowerCase().includes("alnaya") || (v.instagramLink || "").toLowerCase().includes("gleam")
-                ? "https://www.instagram.com/houseofdaneen?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"
-                : v.instagramLink,
-              poster: (v.poster?.startsWith("data:image/webp")
-                ? "/uploads/images/charm-bangles-poster.jpg"
-                : v.poster?.includes("photo-1611591475806-039775089201")
-                ? "/images/noomis-brand-card.png"
-                : v.poster) || "/images/noomis-brand-card.png",
-            }));
+              poster,
+              handle: "@alnaya.in",
+              caption: (v.caption || "").replace(/gleamnest/gi, "alnaya").replace(/304\s*(&|and)\s*306/gi, "radiant finish"),
+              title: (v.title || "").replace(/gleamnest/gi, "alnaya"),
+              instagramLink: (v.instagramLink || "").replace(/gleamnest/gi, "alnaya"),
+            };
+          });
           setInstagramVideosList(cleanInsta);
-          try { sessionStorage.setItem("daneen_admin_instavideos", JSON.stringify(cleanInsta)); } catch (e) {}
+          try { sessionStorage.setItem("alnaya_admin_instavideos", JSON.stringify(cleanInsta)); } catch (e) {}
+          try {
+            sessionStorage.removeItem("alnaya_reviews_cache_v3");
+            sessionStorage.removeItem("alnaya_reviews_cache_time_v3");
+            sessionStorage.removeItem("alnaya_reviews_cache_v2");
+            sessionStorage.removeItem("alnaya_reviews_cache_time");
+            localStorage.setItem("alnaya_reviews_last_updated", Date.now().toString());
+            window.dispatchEvent(new CustomEvent("alnaya:reviews-updated"));
+          } catch (e) {}
         }
       })
       .catch((err) => console.error("Error fetching reviews:", err));
   };
 
   const fetchCategories = () => {
-    fetch("/api/categories")
+    fetch(`/api/categories?t=${Date.now()}`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
+          data.sort((a: Category, b: Category) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
           setCategoriesList(data);
-          try { sessionStorage.setItem("daneen_categories", JSON.stringify(data)); } catch (e) {}
+          try {
+            sessionStorage.setItem("alnaya_categories", JSON.stringify(data));
+            localStorage.setItem("alnaya_categories_v8", JSON.stringify(data));
+          } catch (e) {}
         }
       })
       .catch((err) => console.error("Error fetching categories:", err));
@@ -359,7 +383,7 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     // Check if merchant is already authenticated
     if (typeof window !== "undefined") {
-      const auth = localStorage.getItem("daneen_admin_auth");
+      const auth = localStorage.getItem("alnaya_admin_auth");
       if (auth === "true") {
         setIsAuthenticated(true);
       } else {
@@ -374,13 +398,13 @@ export default function AdminDashboardPage() {
     const cleanPassword = loginPassword.trim();
 
     // Accepted Merchant Credentials:
-    // Username: admin@noomiscouture or admin
-    // Password: noomi@2026 or Noomi@2026
+    // Username: admin@alnaya.in or admin
+    // Password: alnaya@2026 or Alnaya@2026
     if (
-      (cleanEmail === "admin@noomiscouture" || cleanEmail === "admin") &&
-      (cleanPassword === "noomi@2026" || cleanPassword === "Noomi@2026")
+      (cleanEmail === "admin@alnaya.in" || cleanEmail === "admin" || cleanEmail === "alnaya") &&
+      (cleanPassword === "alnaya@2026" || cleanPassword === "Alnaya@2026" || cleanPassword === "alnaya2026")
     ) {
-      localStorage.setItem("daneen_admin_auth", "true");
+      localStorage.setItem("alnaya_admin_auth", "true");
       setIsAuthenticated(true);
       setLoginError("");
     } else {
@@ -389,33 +413,54 @@ export default function AdminDashboardPage() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("daneen_admin_auth");
+    localStorage.removeItem("alnaya_admin_auth");
     setIsAuthenticated(false);
     setLoginPassword("");
   };
 
+  const [isSyncingOrders, setIsSyncingOrders] = useState(false);
+  const [isBlobStoreBlocked, setIsBlobStoreBlocked] = useState(false);
+
+  useEffect(() => {
+    // Check if Vercel Blob store is blocked due to 10GB data transfer limit
+    fetch("https://yeif7vmf4ju7p5dt.public.blob.vercel-storage.com/images/1794227115695-IMG_3846.jpg", { method: "HEAD" })
+      .then((r) => {
+        if (r.status === 403) {
+          setIsBlobStoreBlocked(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const fetchOrders = useCallback(async (sync = false) => {
+    if (sync) setIsSyncingOrders(true);
+    try {
+      const res = await fetch(`/api/orders${sync ? "?sync=true" : ""}`, { cache: "no-store" });
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setOrders(data);
+        try { sessionStorage.setItem("alnaya_admin_orders", JSON.stringify(data)); } catch (e) {}
+      }
+    } catch (err) {
+      console.error("Error fetching orders:", err);
+    } finally {
+      if (sync) setIsSyncingOrders(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated) {
       fetchProducts(true);
-      fetchSignatureCouture();
       fetchReviewsAndVideos();
       fetchCategories();
-
-      fetch("/api/orders")
-        .then((res) => res.json())
-        .then((data) => {
-          if (Array.isArray(data) && data.length > 0) {
-            setOrders(data);
-            try { sessionStorage.setItem("daneen_admin_orders", JSON.stringify(data)); } catch (e) {}
-          }
-        })
-        .catch((err) => console.error("Error fetching orders:", err));
+      fetchOrders(true);
     }
-  }, [isAuthenticated, fetchProducts, fetchSignatureCouture]);
+  }, [isAuthenticated, fetchProducts, fetchOrders]);
 
-  // Calculate high-level KPIs
-  const totalRevenue = orders.reduce((sum, o) => sum + (o?.grandTotal || 0), 0);
-  const totalOrdersCount = orders.length;
+  // Calculate high-level KPIs (strictly based on confirmed paid orders)
+  const paidOrders = orders.filter((o) => o?.paymentStatus === "paid" || o?.paymentStatus === "completed");
+  const totalRevenue = paidOrders.reduce((sum, o) => sum + (o?.grandTotal || 0), 0);
+  const totalOrdersCount = paidOrders.length;
   const aov = totalRevenue / (totalOrdersCount || 1);
   const totalStockUnits = products.reduce((sum, p) => sum + p.stockCount, 0);
 
@@ -434,54 +479,349 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Order Edit State & Handlers
+  const [editingOrder, setEditingOrder] = useState<any | null>(null);
+  const [editOrderForm, setEditOrderForm] = useState({
+    customerName: "",
+    customerPhone: "",
+    customerEmail: "",
+    shippingAddress: "",
+    itemsNote: "",
+  });
+  const [isUpdatingOrder, setIsUpdatingOrder] = useState(false);
+
+  const handleOpenEditOrder = (order: any) => {
+    setEditingOrder(order);
+    setEditOrderForm({
+      customerName: order.customer?.fullName || (order as any).customerName || "",
+      customerPhone: order.customer?.phone || (order as any).customerPhone || "",
+      customerEmail: order.customer?.email || (order as any).customerEmail || "",
+      shippingAddress: cleanDeliveryAddress(order),
+      itemsNote:
+        order.items?.map((it: any) => `${it.quantity || 1}x ${it.title || it.name}`).join("\n") || "",
+    });
+  };
+
+  const handleSaveOrderEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingOrder) return;
+    setIsUpdatingOrder(true);
+    try {
+      const lines = editOrderForm.itemsNote.split("\n").filter((l) => l.trim().length > 0);
+      const updatedItems: CartItem[] = lines.map((l, i) => {
+        const existing = editingOrder.items?.[i];
+        const match = l.match(/^(\d+)x\s*(.*)$/i);
+        const qty = match ? parseInt(match[1], 10) : 1;
+        const title = match ? match[2].trim() : l.trim();
+        return {
+          id: existing?.id || `item_${i + 1}`,
+          productId: existing?.productId || existing?.id || `prod_${i + 1}`,
+          slug: existing?.slug || "jewelry-piece",
+          title: title || existing?.title || "Jewelry Item",
+          quantity: qty,
+          price: existing?.price || (editingOrder.grandTotal ? Math.round((editingOrder.grandTotal / lines.length) * 100) / 100 : 0),
+          image: existing?.image || "/images/about-model-necklace.jpg",
+          selectedVariant: existing?.selectedVariant,
+        };
+      });
+
+      const res = await fetch("/api/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingOrder.id,
+          customerName: editOrderForm.customerName,
+          customerPhone: editOrderForm.customerPhone,
+          customerEmail: editOrderForm.customerEmail,
+          shippingAddress: editOrderForm.shippingAddress,
+          itemsJson: updatedItems.length > 0 ? updatedItems : editingOrder.items,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === editingOrder.id
+              ? ({
+                  ...o,
+                  customer: {
+                    ...o.customer,
+                    fullName: editOrderForm.customerName,
+                    name: editOrderForm.customerName,
+                    phone: editOrderForm.customerPhone,
+                    email: editOrderForm.customerEmail,
+                    address: {
+                      street: editOrderForm.shippingAddress,
+                      city: o.customer?.address?.city || "",
+                      state: o.customer?.address?.state || "",
+                      postalCode: o.customer?.address?.postalCode || "",
+                      country: o.customer?.address?.country || "India",
+                    },
+                  },
+                  customerName: editOrderForm.customerName,
+                  customerPhone: editOrderForm.customerPhone,
+                  customerEmail: editOrderForm.customerEmail,
+                  shippingAddress: editOrderForm.shippingAddress,
+                  items: (updatedItems.length > 0 ? updatedItems : o.items) as CartItem[],
+                } as Order)
+              : o
+          )
+        );
+        setEditingOrder(null);
+      } else {
+        alert(`Could not save order: ${data.error || "Unknown error"}`);
+      }
+    } catch (err: any) {
+      console.error("Failed to update order:", err);
+      alert("Failed to update order details.");
+    } finally {
+      setIsUpdatingOrder(false);
+    }
+  };
+
+  // Order Fulfillment & WhatsApp State
+  const [orderSearchQuery, setOrderSearchQuery] = useState("");
+  const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
+
+  const cleanPhoneForWhatsApp = (rawPhone?: string) => {
+    let digits = (rawPhone || "").replace(/\D/g, "");
+    if (digits.startsWith("0") && digits.length === 11) {
+      digits = digits.slice(1);
+    }
+    if (digits.length === 10) {
+      digits = `91${digits}`;
+    }
+    return digits;
+  };
+
+  const formatTitleCase = (str?: string) => {
+    if (!str) return "Valued Collector";
+    return str
+      .trim()
+      .split(/\s+/)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(" ");
+  };
+
+  const cleanDeliveryAddress = (order: any): string => {
+    const raw =
+      order.shippingAddress ||
+      order.customer?.address?.street ||
+      (order.customer as any)?.shippingAddress?.line1 ||
+      "";
+
+    let clean = (raw || "").trim();
+
+    // Check if separate city/state/pin exist and aren't already included
+    const city = order.customer?.address?.city || (order.customer as any)?.shippingAddress?.city;
+    const state = order.customer?.address?.state || (order.customer as any)?.shippingAddress?.state;
+    const pin = order.customer?.address?.postalCode || (order.customer as any)?.shippingAddress?.postalCode;
+
+    if (city && city !== "India" && !clean.toLowerCase().includes(city.toLowerCase())) {
+      clean += `, ${city}`;
+    }
+    if (state && state !== "IN" && !clean.toLowerCase().includes(state.toLowerCase())) {
+      clean += `, ${state}`;
+    }
+    if (pin && !clean.includes(pin)) {
+      clean += ` - ${pin}`;
+    }
+
+    // Clean up duplicated address chunks or trailing duplicated countries e.g. ", India, India, IN"
+    clean = clean
+      .replace(/(?:,\s*India)+(?:,\s*IN)?/gi, ", India")
+      .replace(/(?:,\s*IN)+/gi, "")
+      .replace(/\s*,\s*,/g, ",")
+      .trim();
+
+    // Deduplicate repeated lines (e.g. if entered in street and repeated in address)
+    const lines = clean.split(/[\r\n]+/).map((l: string) => l.trim()).filter(Boolean);
+    if (lines.length > 1) {
+      const uniqueLines = Array.from(new Set(lines));
+      clean = uniqueLines.join(", ");
+    }
+
+    return clean || "Delivery address provided during checkout";
+  };
+
+  const generateWhatsAppConfirmationMessage = (order: any) => {
+    const rawName =
+      order.customer?.fullName ||
+      (order.customer as any)?.name ||
+      order.customerName ||
+      "";
+    const customerName = formatTitleCase(rawName);
+
+    const orderNum = order.orderNumber || order.id || "ALN-ORDER";
+    const items = order.items || [];
+    const itemsText =
+      items.length > 0
+        ? items
+            .map(
+              (it: any) =>
+                `• ${it.quantity || 1}x ${it.title || it.name || "Handcrafted Jewelry"}${
+                  it.selectedVariant ? ` (${it.selectedVariant})` : ""
+                } — ${formatPrice(it.price || it.salePrice || 0)}`
+            )
+            .join("\n")
+        : "• 1x Handcrafted Luxury Jewelry Piece";
+
+    const total = formatPrice(order.grandTotal || 0);
+    const fullAddress = cleanDeliveryAddress(order);
+
+    const paymentInfo =
+      order.paymentStatus === "paid" || order.paymentMethod === "razorpay"
+        ? "Paid via Razorpay (Verified)"
+        : (order.paymentMethod ? `${order.paymentMethod}` : "Paid Online");
+
+    return `✨ *ALNAYA JEWELLERY* ✨
+_Everyday & Ethnic Luxury_
+
+━━━━━━━━━━━━━━━━━━━━
+*ORDER CONFIRMED • #${orderNum}*
+━━━━━━━━━━━━━━━━━━━━
+
+Dear *${customerName}*,
+
+Thank you for choosing *Alnaya*. We are delighted to confirm that your order *#${orderNum}* has been successfully received & verified! 💖
+
+🛍️ *Order Summary:*
+${itemsText}
+
+💳 *Total Paid:* *${total}* (${paymentInfo})
+
+📍 *Delivery Address:*
+${fullAddress}
+
+🚚 *Fulfillment Status:*
+In preparation for express courier dispatch via *DTDC Express / India Post* (Speed Post).
+
+────────────────────
+📹 *MANDATORY UNBOXING POLICY* 📦
+Please record an uninterrupted *360-degree unboxing video* starting from before opening the outer courier parcel until all pieces are inspected. This is mandatory as per store policy to claim transit protection or replacement.
+────────────────────
+
+✨ *What happens next?*
+Our team will share actual packaging photos and your live tracking link directly on WhatsApp prior to courier handover.
+
+🤍 *Have questions or special requests?* Simply reply to this chat anytime!
+
+Warm regards,
+*Team Alnaya*
+🌐 https://alnaya.in
+
+🛍️ *Discover more handcrafted heirlooms:*
+https://alnaya.in/products`;
+  };
+
+  const generateWhatsAppDispatchMessage = (order: any) => {
+    const rawName =
+      order.customer?.fullName ||
+      (order.customer as any)?.name ||
+      order.customerName ||
+      "";
+    const customerName = formatTitleCase(rawName);
+
+    const orderNum = order.orderNumber || order.id || "ALN-ORDER";
+    const tracking =
+      order.trackingNumber ||
+      `DTDC-KL-${(parseInt((orderNum || "100000").replace(/\D/g, "") || "100000", 10) * 7).toString().slice(0, 6)}`;
+
+    return `🚚 *ALNAYA JEWELLERY • ORDER DISPATCHED* 📦
+_Everyday & Ethnic Luxury_
+
+━━━━━━━━━━━━━━━━━━━━
+*SHIPMENT IN TRANSIT • #${orderNum}*
+━━━━━━━━━━━━━━━━━━━━
+
+Dear *${customerName}*,
+
+Wonderful news! Your handcrafted jewelry order *#${orderNum}* has been carefully inspected, packed in our signature luxury pouch, and handed over to our express courier partner. ✨
+
+📦 *Courier Partner:* DTDC Express / India Post
+🔖 *Tracking Number:* *${tracking}*
+🌐 *Track Shipment:* https://www.dtdc.in/tracking.asp
+
+────────────────────
+📹 *Unboxing Reminder:*
+Please remember to record an uninterrupted 360° unboxing video upon receiving your parcel.
+────────────────────
+
+Your parcel is on its way and will arrive within 2–4 business days. Thank you for your trust in Alnaya! 💖
+
+Warm regards,
+*Team Alnaya*
+🌐 https://alnaya.in
+
+🛍️ *Explore new arrivals:*
+https://alnaya.in/products`;
+  };
+
+  const handleSendWhatsApp = (order: any, type: "confirmation" | "dispatch" = "confirmation") => {
+    const rawPhone =
+      order.customer?.phone ||
+      (order.customer as any)?.mobile ||
+      order.customerPhone ||
+      "";
+    let phone = cleanPhoneForWhatsApp(rawPhone);
+
+    if (!phone) {
+      const input = window.prompt(
+        "Customer phone number was not detected. Please enter customer's WhatsApp mobile number (10 digits or with country code):",
+        ""
+      );
+      if (!input) return;
+      phone = cleanPhoneForWhatsApp(input);
+    }
+
+    if (!phone) {
+      alert("Please provide a valid mobile number.");
+      return;
+    }
+
+    const message =
+      type === "dispatch"
+        ? generateWhatsAppDispatchMessage(order)
+        : generateWhatsAppConfirmationMessage(order);
+
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleCopyWhatsAppText = async (order: any, type: "confirmation" | "dispatch" = "confirmation") => {
+    const message =
+      type === "dispatch"
+        ? generateWhatsAppDispatchMessage(order)
+        : generateWhatsAppConfirmationMessage(order);
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopiedOrderId(`${order.id}_${type}`);
+      setTimeout(() => setCopiedOrderId(null), 2500);
+    } catch (err) {
+      console.error("Clipboard copy failed:", err);
+    }
+  };
+
   // Media Upload & Saving States
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgressText, setUploadProgressText] = useState("");
   const [isSavingItem, setIsSavingItem] = useState(false);
 
   // Media Optimization & Upload
-  // Retains 100% crystal-clear fidelity for screenshots and product photos.
-  // Avoids Chromium WebP canvas subsampling bugs (magenta/green striping) by preserving original files
-  // and using rock-solid high-quality JPEG (0.92) with even dimensions only when resizing giant camera files.
-  const compressImageIfNeeded = async (
-    file: File,
-    folder: "screenshots" | "videos" | "images" = "images",
-    maxDim = 1200,
-    quality = 0.88
-  ): Promise<File> => {
+  const compressImageIfNeeded = async (file: File, maxDim = 1200, quality = 0.80): Promise<File> => {
     if (!file.type.startsWith("image/")) return file;
     // Don't re-encode vector or animated images
     if (file.type === "image/svg+xml" || file.type === "image/gif") return file;
+    // Already lightweight and compact (threshold: 150 KB)
+    if (file.size <= 150 * 1024) return file;
 
-    // NEVER compress hero images - preserve 100% original high-fidelity resolution
-    if (file.name.toLowerCase().includes("hero") || (file as any).isHero || (folder as any) === "hero") {
-      return file;
-    }
-
-    // For screenshots (WhatsApp / Instagram reviews / chats), preserve up to 2MB untouched
-    if (folder === "screenshots") {
-      if (file.size <= 2 * 1024 * 1024) return file;
-    }
-
-    // For product photos & general images under 150KB, keep original file untouched
-    if (folder === "images" && file.size <= 150 * 1024) {
-      return file;
-    }
-
-    // Only downscale massive camera photos (> 3MB) to high-definition web size
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
           let { width, height } = img;
-
-          // If dimensions are already within HD limits and file is reasonable, resolve original
-          if (width <= maxDim && height <= maxDim && file.size <= 4 * 1024 * 1024) {
-            resolve(file);
-            return;
-          }
-
           if (width > maxDim || height > maxDim) {
             if (width > height) {
               height = Math.round((height * maxDim) / width);
@@ -492,10 +832,6 @@ export default function AdminDashboardPage() {
             }
           }
 
-          // GUARANTEE EVEN DIMENSIONS: Prevents YUV 4:2:0 chroma stride misalignment in browser encoders
-          width = width - (width % 2);
-          height = height - (height % 2);
-
           const canvas = document.createElement("canvas");
           canvas.width = width;
           canvas.height = height;
@@ -505,19 +841,9 @@ export default function AdminDashboardPage() {
             return;
           }
 
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = "high";
-
-          // If converting from PNG with potential transparency to JPEG, fill white background
-          const isPng = file.type === "image/png";
-          if (!isPng) {
-            ctx.fillStyle = "#FFFFFF";
-            ctx.fillRect(0, 0, width, height);
-          }
-
           ctx.drawImage(img, 0, 0, width, height);
 
-          // Always convert heavy photos & PNGs to high-quality JPEG (0.88) to shrink 2.5MB files down to 60-90KB
+          // Razor-sharp lightweight web JPEG (~60 KB – 90 KB) at max 1200px
           const targetMime = "image/jpeg";
           const targetExt = ".jpg";
 
@@ -535,7 +861,7 @@ export default function AdminDashboardPage() {
               }
             },
             targetMime,
-            0.88
+            quality
           );
         };
         img.onerror = () => resolve(file);
@@ -556,6 +882,7 @@ export default function AdminDashboardPage() {
       video.src = videoUrl;
       video.muted = true;
       video.playsInline = true;
+      video.crossOrigin = "anonymous";
       video.preload = "auto";
 
       const cleanup = () => {
@@ -591,14 +918,10 @@ export default function AdminDashboardPage() {
             }
           }
 
-          // Enforce strictly even dimensions to prevent YUV stride corruption
-          targetW = Math.max(2, Math.floor(targetW / 2) * 2);
-          targetH = Math.max(2, Math.floor(targetH / 2) * 2);
-
           const canvas = document.createElement("canvas");
           canvas.width = targetW;
           canvas.height = targetH;
-          const ctx = canvas.getContext("2d", { colorSpace: "srgb" });
+          const ctx = canvas.getContext("2d");
           if (!ctx) {
             clearTimeout(timeout);
             cleanup();
@@ -606,10 +929,7 @@ export default function AdminDashboardPage() {
             return;
           }
 
-          ctx.fillStyle = "#000000";
-          ctx.fillRect(0, 0, targetW, targetH);
           ctx.drawImage(video, 0, 0, targetW, targetH);
-
           canvas.toBlob(
             (blob) => {
               clearTimeout(timeout);
@@ -626,7 +946,7 @@ export default function AdminDashboardPage() {
               }
             },
             "image/jpeg",
-            0.90
+            0.82
           );
         } catch (e) {
           clearTimeout(timeout);
@@ -873,53 +1193,28 @@ export default function AdminDashboardPage() {
     });
   };
 
-  const handleMigrateToBlob = async () => {
-    if (
-      !confirm(
-        "This will migrate all Base64 product images, curated categories, and reviews to your Vercel Public Blob CDN, reducing database bandwidth by 99.7%. Proceed?"
-      )
-    ) {
-      return;
-    }
-    setIsMigratingBlob(true);
-    setMigrationMessage("Optimizing and uploading images to Vercel Blob CDN...");
-    try {
-      const res = await fetch("/api/admin/migrate-images");
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setMigrationMessage(
-          `✓ Success! Migrated ${data.migratedProducts} products, ${data.migratedCategories} categories, and ${data.migratedReviews} reviews to Vercel Blob!`
-        );
-        fetchProducts(true);
-      } else {
-        setMigrationMessage(`Error: ${data.error || "Migration failed"}`);
-      }
-    } catch (err: any) {
-      setMigrationMessage(`Error: ${err?.message || "Migration failed"}`);
-    } finally {
-      setIsMigratingBlob(false);
-    }
-  };
-
   const uploadFileToServer = async (file: File, folder: "screenshots" | "videos" | "images") => {
     setIsUploading(true);
     try {
       let fileToUpload = file;
 
-      // 1. Optimize images (> 150KB) to ensure lightning-fast loading and ultra-low bandwidth
+      // 1. Convert images to low size immediately (crisp 1200px max, 0.80 web JPEG, ~60-90KB)
       if (file.type.startsWith("image/") && file.size > 150 * 1024) {
-        const origSizeKB = Math.round(file.size / 1024);
-        setUploadProgressText(`Optimizing image (${origSizeKB} KB ➔ fast web size)...`);
-        fileToUpload = await compressImageIfNeeded(file, folder);
+        const origSizeMB = (file.size / (1024 * 1024)).toFixed(1);
+        setUploadProgressText(`Optimizing image (${origSizeMB} MB ➔ converting to fast web format)...`);
+        fileToUpload = await compressImageIfNeeded(file);
         const newSizeKB = Math.round(fileToUpload.size / 1024);
-        setUploadProgressText(`Image ready (${newSizeKB} KB)! Uploading...`);
-      } else if (file.type.startsWith("image/")) {
-        setUploadProgressText(`Uploading lightweight image (${Math.round(file.size / 1024)} KB)...`);
+        setUploadProgressText(`Image optimized to ${newSizeKB} KB! Uploading...`);
       }
-      // 2. Videos: direct fast upload
-      else if (file.type.startsWith("video/") || folder === "videos") {
-        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
-        setUploadProgressText(`Uploading video (${sizeMB} MB)...`);
+      // 2. Convert videos to low size immediately (720p 30fps ~1.4Mbps, ~1.5 - 3MB)
+      else if ((file.type.startsWith("video/") || folder === "videos") && file.size > 2.5 * 1024 * 1024) {
+        const origSizeMB = (file.size / (1024 * 1024)).toFixed(1);
+        setUploadProgressText(`Compressing video (original: ${origSizeMB} MB ➔ converting to fast web video)...`);
+        fileToUpload = await compressVideoIfNeeded(file, (percent, curMB, tgtMB) => {
+          setUploadProgressText(`Compressing video: ${percent}% (reducing ${curMB.toFixed(1)} MB to ~${tgtMB.toFixed(1)} MB)...`);
+        });
+        const newSizeMB = (fileToUpload.size / (1024 * 1024)).toFixed(1);
+        setUploadProgressText(`Video compressed to ${newSizeMB} MB! Uploading to cloud...`);
       } else {
         setUploadProgressText(`Uploading ${fileToUpload.name}...`);
       }
@@ -984,7 +1279,6 @@ export default function AdminDashboardPage() {
       }
       setIsReviewModalOpen(false);
       setReviewForm({ author: "", location: "Kerala, India", piece: "", rating: 5, quote: "" });
-      try { sessionStorage.removeItem("daneen_admin_reviews"); } catch (e) {}
       fetchReviewsAndVideos();
     } catch (err: any) {
       alert(err.message || "Error adding review");
@@ -996,16 +1290,24 @@ export default function AdminDashboardPage() {
   const handleDeleteReview = async (id: string | number) => {
     if (!confirm("Are you sure you want to remove this client review?")) return;
     try {
-      const updated = reviewsList.filter((r) => String(r.id) !== String(id));
-      setReviewsList(updated);
-      try { sessionStorage.setItem("daneen_admin_reviews", JSON.stringify(updated)); } catch (e) {}
-
-      const res = await fetch(`/api/reviews?type=review&id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const targetId = String(id).trim();
+      setReviewsList((prev) => {
+        const next = prev.filter((r) => String(r.id).trim() !== targetId);
+        try { sessionStorage.setItem("alnaya_admin_reviews", JSON.stringify(next)); } catch (e) {}
+        return next;
+      });
+      const res = await fetch(`/api/reviews?type=review&id=${encodeURIComponent(targetId)}`, {
+        method: "DELETE",
+        cache: "no-store",
+      });
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to delete review");
       }
-      fetchReviewsAndVideos();
+      if (Array.isArray(data.reviews)) {
+        setReviewsList(data.reviews);
+        try { sessionStorage.setItem("alnaya_admin_reviews", JSON.stringify(data.reviews)); } catch (e) {}
+      }
     } catch (err: any) {
       alert(err.message || "Error deleting review");
       fetchReviewsAndVideos();
@@ -1023,9 +1325,6 @@ export default function AdminDashboardPage() {
     }
 
     try {
-      const publicUrl = await uploadFileToServer(file, "videos");
-      setVideoForm((prev) => ({ ...prev, videoUrl: publicUrl }));
-
       // Auto-extract thumbnail poster from video if none is set
       if (!videoForm.poster) {
         generateVideoPoster(file).then(async (posterFile) => {
@@ -1041,6 +1340,9 @@ export default function AdminDashboardPage() {
           }
         });
       }
+
+      const publicUrl = await uploadFileToServer(file, "videos");
+      setVideoForm((prev) => ({ ...prev, videoUrl: publicUrl }));
     } catch (err: any) {
       alert("Video Upload Notice: " + (err.message || "Upload failed") + "\n\nTip: You can also paste an Instagram Reel or direct video URL.");
     } finally {
@@ -1090,7 +1392,6 @@ export default function AdminDashboardPage() {
         productSlug: "",
         productPrice: 150,
       });
-      try { sessionStorage.removeItem("daneen_admin_videos"); } catch (e) {}
       fetchReviewsAndVideos();
     } catch (err: any) {
       alert(err.message || "Error adding video reel");
@@ -1102,16 +1403,24 @@ export default function AdminDashboardPage() {
   const handleDeleteVideo = async (id: string | number) => {
     if (!confirm("Are you sure you want to remove this video reel?")) return;
     try {
-      const updated = videosList.filter((v) => String(v.id) !== String(id));
-      setVideosList(updated);
-      try { sessionStorage.setItem("daneen_admin_videos", JSON.stringify(updated)); } catch (e) {}
-
-      const res = await fetch(`/api/reviews?type=video&id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const targetId = String(id).trim();
+      setVideosList((prev) => {
+        const next = prev.filter((v) => String(v.id).trim() !== targetId);
+        try { sessionStorage.setItem("alnaya_admin_videos", JSON.stringify(next)); } catch (e) {}
+        return next;
+      });
+      const res = await fetch(`/api/reviews?type=video&id=${encodeURIComponent(targetId)}`, {
+        method: "DELETE",
+        cache: "no-store",
+      });
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to delete video reel");
       }
-      fetchReviewsAndVideos();
+      if (Array.isArray(data.videoReels)) {
+        setVideosList(data.videoReels);
+        try { sessionStorage.setItem("alnaya_admin_videos", JSON.stringify(data.videoReels)); } catch (e) {}
+      }
     } catch (err: any) {
       alert(err.message || "Error deleting video reel");
       fetchReviewsAndVideos();
@@ -1161,11 +1470,13 @@ export default function AdminDashboardPage() {
         customerName: "",
         location: "Kerala, India",
         piece: "",
+        productTitle: "",
+        productSlug: "",
+        productPrice: 150,
         imageUrl: "",
         caption: "",
         date: "Verified Recent Buyer",
       });
-      try { sessionStorage.removeItem("daneen_admin_screenshots"); } catch (e) {}
       fetchReviewsAndVideos();
     } catch (err: any) {
       alert(err.message || "Error saving client feedback screenshot");
@@ -1177,16 +1488,24 @@ export default function AdminDashboardPage() {
   const handleDeleteScreenshot = async (id: string | number) => {
     if (!confirm("Are you sure you want to remove this client feedback screenshot?")) return;
     try {
-      const updatedList = feedbackScreenshotsList.filter((s) => String(s.id) !== String(id));
-      setFeedbackScreenshotsList(updatedList);
-      try { sessionStorage.setItem("daneen_admin_screenshots", JSON.stringify(updatedList)); } catch (e) {}
-
-      const res = await fetch(`/api/reviews?type=screenshot&id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const targetId = String(id).trim();
+      setFeedbackScreenshotsList((prev) => {
+        const next = prev.filter((s) => String(s.id).trim() !== targetId);
+        try { sessionStorage.setItem("alnaya_admin_screenshots", JSON.stringify(next)); } catch (e) {}
+        return next;
+      });
+      const res = await fetch(`/api/reviews?type=screenshot&id=${encodeURIComponent(targetId)}`, {
+        method: "DELETE",
+        cache: "no-store",
+      });
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to delete feedback screenshot");
       }
-      fetchReviewsAndVideos();
+      if (Array.isArray(data.feedbackScreenshots)) {
+        setFeedbackScreenshotsList(data.feedbackScreenshots);
+        try { sessionStorage.setItem("alnaya_admin_screenshots", JSON.stringify(data.feedbackScreenshots)); } catch (e) {}
+      }
     } catch (err: any) {
       alert(err.message || "Error deleting feedback screenshot");
       fetchReviewsAndVideos();
@@ -1215,15 +1534,13 @@ export default function AdminDashboardPage() {
       }
 
       // Update state locally
-      setInstagramVideosList((prev) => {
-        const updated = prev.map((v) =>
+      setInstagramVideosList((prev) =>
+        prev.map((v) =>
           String(v.id) === String(videoId)
             ? { ...v, videoUrl: publicUrl, ...(autoPosterUrl ? { poster: autoPosterUrl } : {}) }
             : v
-        );
-        try { sessionStorage.setItem("daneen_admin_instavideos", JSON.stringify(updated)); } catch (e) {}
-        return updated;
-      });
+        )
+      );
 
       // Persist to DB via PUT /api/reviews
       await fetch("/api/reviews", {
@@ -1254,11 +1571,9 @@ export default function AdminDashboardPage() {
       if (!publicUrl) throw new Error("Image upload failed");
 
       // Update state locally
-      setInstagramVideosList((prev) => {
-        const updated = prev.map((v) => (String(v.id) === String(videoId) ? { ...v, poster: publicUrl } : v));
-        try { sessionStorage.setItem("daneen_admin_instavideos", JSON.stringify(updated)); } catch (e) {}
-        return updated;
-      });
+      setInstagramVideosList((prev) =>
+        prev.map((v) => (String(v.id) === String(videoId) ? { ...v, poster: publicUrl } : v))
+      );
 
       // Persist to DB via PUT /api/reviews
       const videoToUpdate = instagramVideosList.find((v) => String(v.id) === String(videoId));
@@ -1286,11 +1601,11 @@ export default function AdminDashboardPage() {
     setEditingInstaVideo(null);
     setInstaVideoForm({
       title: "",
-      handle: "@houseofdaneen",
+      handle: "@alnaya.in",
       caption: "",
       videoUrl: "",
       poster: "",
-      instagramLink: "https://www.instagram.com/houseofdaneen?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr",
+      instagramLink: "https://www.instagram.com/alnaya.in?psln=cDNzY3liNjltb203",
     });
     setIsInstaVideoModalOpen(true);
   };
@@ -1299,7 +1614,7 @@ export default function AdminDashboardPage() {
     setEditingInstaVideo(video);
     setInstaVideoForm({
       title: video.title || "",
-      handle: video.handle || "@houseofdaneen",
+      handle: video.handle || "@alnaya.in",
       caption: video.caption || "",
       videoUrl: video.videoUrl || "",
       poster: video.poster || "",
@@ -1318,9 +1633,6 @@ export default function AdminDashboardPage() {
     }
 
     try {
-      const publicUrl = await uploadFileToServer(file, "videos");
-      setInstaVideoForm((prev) => ({ ...prev, videoUrl: publicUrl }));
-
       // Auto-extract thumbnail poster from video if none is set
       if (!instaVideoForm.poster) {
         generateVideoPoster(file).then(async (posterFile) => {
@@ -1336,6 +1648,9 @@ export default function AdminDashboardPage() {
           }
         });
       }
+
+      const publicUrl = await uploadFileToServer(file, "videos");
+      setInstaVideoForm((prev) => ({ ...prev, videoUrl: publicUrl }));
     } catch (err: any) {
       alert("Video Upload Notice: " + (err.message || "Upload failed") + "\n\nTip: You can also paste an Instagram Reel or direct video URL.");
     } finally {
@@ -1396,13 +1711,12 @@ export default function AdminDashboardPage() {
       setEditingInstaVideo(null);
       setInstaVideoForm({
         title: "Jewelry Styling Reel",
-        handle: "@houseofdaneen",
+        handle: "@alnaya.in",
         caption: "",
         videoUrl: "",
         poster: "",
         instagramLink: "",
       });
-      try { sessionStorage.removeItem("daneen_admin_instavideos"); } catch (e) {}
       fetchReviewsAndVideos();
     } catch (err: any) {
       alert(err.message || "Error saving Instagram video");
@@ -1412,20 +1726,49 @@ export default function AdminDashboardPage() {
   };
 
   const handleDeleteInstaVideo = async (id: string | number) => {
-    if (!confirm("Are you sure you want to remove this Instagram video?")) return;
+    if (!confirm("Are you sure you want to remove this reel from Follow The House?")) return;
     try {
-      const updated = instagramVideosList.filter((v) => String(v.id) !== String(id));
-      setInstagramVideosList(updated);
-      try { sessionStorage.setItem("daneen_admin_instavideos", JSON.stringify(updated)); } catch (e) {}
+      const targetId = String(id).trim();
+      const updatedList = instagramVideosList.filter((v) => String(v.id).trim() !== targetId);
+      setInstagramVideosList(updatedList);
+      try {
+        sessionStorage.setItem("alnaya_admin_instavideos", JSON.stringify(updatedList));
+        localStorage.setItem("alnaya_follow_house_updated", String(Date.now()));
+        window.dispatchEvent(new Event("storage"));
+      } catch (e) {}
 
-      const res = await fetch(`/api/reviews?type=instagramVideo&id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const res = await fetch(`/api/reviews?type=instagramVideo&id=${encodeURIComponent(targetId)}`, {
+        method: "DELETE",
+        cache: "no-store",
+      });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to delete Instagram video");
+        throw new Error(data.error || "Failed to delete reel");
       }
-      fetchReviewsAndVideos();
+      if (Array.isArray(data.instagramVideos)) {
+        const cleanInsta = data.instagramVideos.map((v: any, idx: number) => {
+          let poster = v.poster;
+          if (!poster || typeof poster !== "string" || poster.includes("radiant finish") || (poster.startsWith("data:") && poster.length > 50000)) {
+            poster = `/images/follow-house/panel-${(idx % 5) + 1}.jpg`;
+          }
+          return {
+            ...v,
+            poster,
+            handle: "@alnaya.in",
+            caption: (v.caption || "").replace(/gleamnest/gi, "alnaya").replace(/304\s*(&|and)\s*306/gi, "radiant finish"),
+            title: (v.title || "").replace(/gleamnest/gi, "alnaya"),
+            instagramLink: (v.instagramLink || "").replace(/gleamnest/gi, "alnaya"),
+          };
+        });
+        setInstagramVideosList(cleanInsta);
+        try {
+          sessionStorage.setItem("alnaya_admin_instavideos", JSON.stringify(cleanInsta));
+          localStorage.setItem("alnaya_follow_house_updated", String(Date.now()));
+          window.dispatchEvent(new Event("storage"));
+        } catch (e) {}
+      }
     } catch (err: any) {
-      alert(err.message || "Error deleting Instagram video");
+      alert(err.message || "Error deleting reel");
       fetchReviewsAndVideos();
     }
   };
@@ -1438,9 +1781,12 @@ export default function AdminDashboardPage() {
       if (!imageUrl) throw new Error("Image upload failed");
 
       // Update state immediately
-      setCategoriesList((prev) =>
-        prev.map((c) => (c.id === catId ? { ...c, image: imageUrl } : c))
-      );
+      const updated = categoriesList.map((c) => (c.id === catId ? { ...c, image: imageUrl } : c));
+      setCategoriesList(updated);
+      try {
+        sessionStorage.setItem("alnaya_categories", JSON.stringify(updated));
+        localStorage.setItem("alnaya_categories_v8", JSON.stringify(updated));
+      } catch (e) {}
 
       // Persist to Neon PostgreSQL via PUT /api/categories
       const catToUpdate = categoriesList.find((c) => c.id === catId);
@@ -1456,7 +1802,12 @@ export default function AdminDashboardPage() {
 
       const data = await res.json();
       if (Array.isArray(data.categories)) {
+        data.sort((a: Category, b: Category) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
         setCategoriesList(data.categories);
+        try {
+          sessionStorage.setItem("alnaya_categories", JSON.stringify(data.categories));
+          localStorage.setItem("alnaya_categories_v8", JSON.stringify(data.categories));
+        } catch (e) {}
       }
     } catch (err: any) {
       console.error("Failed to update category card image:", err);
@@ -1504,7 +1855,8 @@ export default function AdminDashboardPage() {
     updated.sort((a, b) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
     setCategoriesList(updated);
     try {
-      sessionStorage.setItem("daneen_categories", JSON.stringify(updated));
+      sessionStorage.setItem("alnaya_categories", JSON.stringify(updated));
+      localStorage.setItem("alnaya_categories_v8", JSON.stringify(updated));
       await fetch("/api/categories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1529,7 +1881,8 @@ export default function AdminDashboardPage() {
     const reordered = list.map((c, i) => ({ ...c, order: i + 1 }));
     setCategoriesList(reordered);
     try {
-      sessionStorage.setItem("daneen_categories", JSON.stringify(reordered));
+      sessionStorage.setItem("alnaya_categories", JSON.stringify(reordered));
+      localStorage.setItem("alnaya_categories_v8", JSON.stringify(reordered));
       await fetch("/api/categories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1573,13 +1926,20 @@ export default function AdminDashboardPage() {
         });
         const data = await res.json();
         if (Array.isArray(data.categories)) {
+          data.categories.sort((a: Category, b: Category) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
           setCategoriesList(data.categories);
-          try { sessionStorage.setItem("daneen_categories", JSON.stringify(data.categories)); } catch (e) {}
+          try {
+            sessionStorage.setItem("alnaya_categories", JSON.stringify(data.categories));
+            localStorage.setItem("alnaya_categories_v8", JSON.stringify(data.categories));
+          } catch (e) {}
         } else {
           setCategoriesList((prev) => {
             const updated = prev.map((c) => (c.id === categoryForm.id ? { ...c, ...payload } : c));
             updated.sort((a, b) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
-            try { sessionStorage.setItem("daneen_categories", JSON.stringify(updated)); } catch (e) {}
+            try {
+              sessionStorage.setItem("alnaya_categories", JSON.stringify(updated));
+              localStorage.setItem("alnaya_categories_v8", JSON.stringify(updated));
+            } catch (e) {}
             return updated;
           });
         }
@@ -1591,13 +1951,20 @@ export default function AdminDashboardPage() {
         });
         const data = await res.json();
         if (Array.isArray(data.categories)) {
+          data.categories.sort((a: Category, b: Category) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
           setCategoriesList(data.categories);
-          try { sessionStorage.setItem("daneen_categories", JSON.stringify(data.categories)); } catch (e) {}
+          try {
+            sessionStorage.setItem("alnaya_categories", JSON.stringify(data.categories));
+            localStorage.setItem("alnaya_categories_v8", JSON.stringify(data.categories));
+          } catch (e) {}
         } else {
           setCategoriesList((prev) => {
             const updated = [...prev, { ...payload, productCount: 0 }];
             updated.sort((a, b) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
-            try { sessionStorage.setItem("daneen_categories", JSON.stringify(updated)); } catch (e) {}
+            try {
+              sessionStorage.setItem("alnaya_categories", JSON.stringify(updated));
+              localStorage.setItem("alnaya_categories_v8", JSON.stringify(updated));
+            } catch (e) {}
             return updated;
           });
         }
@@ -1621,15 +1988,22 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (Array.isArray(data.categories)) {
+        data.categories.sort((a: Category, b: Category) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
         setCategoriesList(data.categories);
-        try { sessionStorage.setItem("daneen_categories", JSON.stringify(data.categories)); } catch (e) {}
+        try {
+          sessionStorage.setItem("alnaya_categories", JSON.stringify(data.categories));
+          localStorage.setItem("alnaya_categories_v8", JSON.stringify(data.categories));
+        } catch (e) {}
         if (formState.category === catId && data.categories.length > 0) {
           setFormState((prev) => ({ ...prev, category: data.categories[0].slug }));
         }
       } else {
         setCategoriesList((prev) => {
           const updated = prev.filter((c) => c.id !== catId && c.slug !== catId);
-          try { sessionStorage.setItem("daneen_categories", JSON.stringify(updated)); } catch (e) {}
+          try {
+            sessionStorage.setItem("alnaya_categories", JSON.stringify(updated));
+            localStorage.setItem("alnaya_categories_v8", JSON.stringify(updated));
+          } catch (e) {}
           if (formState.category === catId && updated.length > 0) {
             setFormState((p) => ({ ...p, category: updated[0].slug }));
           }
@@ -1661,58 +2035,39 @@ export default function AdminDashboardPage() {
 
     setFormState({
       title: "",
-      category: "bracelets",
+      category: "necklaces-and-chains",
       price: "",
       salePrice: "",
+      priceQatar: "",
+      salePriceQatar: "",
       stockCount: "10",
       shortDescription: "",
       description: "",
       imageUrl: "",
       images: [],
+      newImageUrlInput: "",
       featured: false,
       isBestSeller: false,
       isNewArrival: true,
-      inSignatureCouture: false,
       sizingType: "adjustable",
       selectedSizes: initialRingSizes,
       sizeStock: initialSizeStock,
-      selectedColors: [],
-      colorImages: {},
     });
-    setNewImageUrlInput("");
-    setCustomColorInput("");
     setIsModalOpen(true);
   };
 
   const openEditModal = (product: Product) => {
     setEditingProduct(product);
+    const suggestedQar = product.priceQatar !== undefined && product.priceQatar !== null
+      ? product.priceQatar.toString()
+      : Math.max(10, Math.round(product.price / 20)).toString();
 
     // Detect existing sizing configuration (adjustable vs specific sizes)
     const explicitSizeAttr = product.variantAttributes?.find((a) => /size/i.test(a.name));
     let detectedSizingType: "adjustable" | "sizes" = "adjustable";
 
-    const rawCat = (product.category || "").toLowerCase();
-    const titleLower = (product.title || "").toLowerCase();
-
-    const isEarring =
-      rawCat === "earrings" ||
-      rawCat === "earring" ||
-      rawCat.includes("earring") ||
-      rawCat.includes("jhumka") ||
-      titleLower.includes("earring") ||
-      titleLower.includes("jhumka");
-
-    const isRing =
-      !isEarring &&
-      (isRingCategory(rawCat) || (/\brings?\b/i.test(titleLower) && !titleLower.includes("earring")));
-    const isBangle = isBangleCategory(rawCat) || titleLower.includes("bangle") || titleLower.includes("kada");
-
-    const normalizedCategory = isRing
-      ? "rings"
-      : isBangle
-      ? "bangles-kada"
-      : product.category;
-
+    const isRing = product.category === "rings";
+    const isBangle = product.category === "bangles-kada";
     const standardSizes = isRing ? RING_SPECIFIC_SIZES : isBangle ? BANGLE_SPECIFIC_SIZES : [];
 
     let selectedSizes: string[] = [];
@@ -1732,10 +2087,9 @@ export default function AdminDashboardPage() {
       if (explicitSizeAttr.sizeStock) {
         sizeStock = { ...explicitSizeAttr.sizeStock };
       } else {
-        const total = Math.max(0, product.stockCount ?? 1);
-        const countPerSize = Math.max(1, Math.floor(total / (selectedSizes.length || 1)));
+        const fallbackCount = Math.max(0, product.stockCount ?? 1);
         selectedSizes.forEach((s) => {
-          sizeStock[s] = countPerSize;
+          sizeStock[s] = fallbackCount;
         });
       }
     } else {
@@ -1745,10 +2099,9 @@ export default function AdminDashboardPage() {
         (product.tags && product.tags.some((t) => /\b(adjustable|free size)\b/i.test(t)));
       detectedSizingType = titleIndicatesAdjustable ? "adjustable" : "sizes";
       selectedSizes = [...standardSizes];
-      const total = Math.max(0, product.stockCount ?? 1);
-      const countPerSize = Math.max(1, Math.floor(total / (standardSizes.length || 1)));
+      const fallbackCount = Math.max(0, product.stockCount ?? 1);
       standardSizes.forEach((s) => {
-        sizeStock[s] = countPerSize;
+        sizeStock[s] = fallbackCount;
       });
     }
 
@@ -1759,40 +2112,30 @@ export default function AdminDashboardPage() {
       }
     });
 
-    // Populate multiple images list from product
-    const existingImages: string[] = Array.isArray(product.images) && product.images.length > 0
-      ? product.images.filter((img) => Boolean(img && typeof img === "string" && img.trim()))
-      : (product as any).imageUrl ? [(product as any).imageUrl] : [];
-
-    const isCurrentlySignature = signatureCoutureIds.includes(product.id) || Boolean(product.inSignatureCouture);
-
-    // Extract color variants if configured
-    const explicitColorAttr = product.variantAttributes?.find((a) => /colou?r|finish/i.test(a.name));
-    const initialColors = explicitColorAttr ? [...(explicitColorAttr.options || [])] : [];
-    const initialColorImages = explicitColorAttr?.colorImages ? { ...explicitColorAttr.colorImages } : {};
+    const existingImages = Array.isArray(product.images) && product.images.length > 0
+      ? [...product.images]
+      : ((product as any).imageUrl ? [(product as any).imageUrl] : []);
 
     setFormState({
       title: product.title,
-      category: normalizedCategory,
+      category: product.category,
       price: product.price.toString(),
       salePrice: product.salePrice ? product.salePrice.toString() : "",
+      priceQatar: suggestedQar,
+      salePriceQatar: product.salePriceQatar ? product.salePriceQatar.toString() : "",
       stockCount: product.stockCount.toString(),
       shortDescription: product.shortDescription,
       description: product.description,
-      imageUrl: existingImages[0] || (product as any).imageUrl || "",
+      imageUrl: existingImages[0] || "",
       images: existingImages,
+      newImageUrlInput: "",
       featured: !!product.featured,
       isBestSeller: !!product.isBestSeller,
       isNewArrival: !!product.isNewArrival,
-      inSignatureCouture: isCurrentlySignature,
       sizingType: detectedSizingType,
       selectedSizes,
       sizeStock,
-      selectedColors: initialColors,
-      colorImages: initialColorImages,
     });
-    setNewImageUrlInput("");
-    setCustomColorInput("");
     setIsModalOpen(true);
   };
 
@@ -1802,10 +2145,9 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Multi-Photo Upload Handler with auto-compression
-  const handleMultipleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+  const handleImageFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
     setIsUploading(true);
     try {
@@ -1813,10 +2155,10 @@ export default function AdminDashboardPage() {
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         if (file.size > 25 * 1024 * 1024) {
-          alert(`Image "${file.name}" exceeds 25MB. Skipping.`);
+          alert(`Image "${file.name}" is larger than 25MB. Skipped.`);
           continue;
         }
-        setUploadProgressText(`Optimizing & uploading photo ${i + 1} of ${files.length}...`);
+        setUploadProgressText(`Uploading ${i + 1} of ${files.length}: ${file.name}...`);
         const publicUrl = await uploadFileToServer(file, "images");
         if (publicUrl) {
           uploadedUrls.push(publicUrl);
@@ -1825,16 +2167,16 @@ export default function AdminDashboardPage() {
 
       if (uploadedUrls.length > 0) {
         setFormState((prev) => {
-          const updatedImages = [...prev.images, ...uploadedUrls];
+          const combined = [...prev.images, ...uploadedUrls];
           return {
             ...prev,
-            images: updatedImages,
-            imageUrl: prev.imageUrl || updatedImages[0] || "",
+            images: combined,
+            imageUrl: combined[0] || prev.imageUrl,
           };
         });
       }
     } catch (err: any) {
-      alert("Error uploading image(s): " + (err.message || "Upload failed"));
+      alert("Error uploading image: " + (err.message || "Upload failed"));
     } finally {
       setIsUploading(false);
       setUploadProgressText("");
@@ -1842,58 +2184,42 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Reorder / Cover image management handlers
-  const handleSetCoverImage = (index: number) => {
+  const handleAddImageUrl = () => {
+    const url = formState.newImageUrlInput.trim();
+    if (!url) return;
     setFormState((prev) => {
-      if (index <= 0 || index >= prev.images.length) return prev;
-      const list = [...prev.images];
-      const [cover] = list.splice(index, 1);
-      list.unshift(cover);
+      const combined = [...prev.images, url];
       return {
         ...prev,
-        images: list,
-        imageUrl: list[0] || "",
+        images: combined,
+        newImageUrlInput: "",
+        imageUrl: combined[0] || prev.imageUrl,
       };
     });
   };
 
-  const handleRemoveImage = (index: number) => {
+  const handleRemoveImage = (indexToRemove: number) => {
     setFormState((prev) => {
-      const list = prev.images.filter((_, idx) => idx !== index);
-      return {
-        ...prev,
-        images: list,
-        imageUrl: list[0] || "",
-      };
-    });
-  };
-
-  const handleMoveImage = (fromIndex: number, toIndex: number) => {
-    setFormState((prev) => {
-      if (toIndex < 0 || toIndex >= prev.images.length) return prev;
-      const list = [...prev.images];
-      const [item] = list.splice(fromIndex, 1);
-      list.splice(toIndex, 0, item);
-      return {
-        ...prev,
-        images: list,
-        imageUrl: list[0] || "",
-      };
-    });
-  };
-
-  const handleAddImageUrlInput = () => {
-    const cleanUrl = newImageUrlInput.trim();
-    if (!cleanUrl) return;
-    setFormState((prev) => {
-      const updated = [...prev.images, cleanUrl];
+      const updated = prev.images.filter((_, idx) => idx !== indexToRemove);
       return {
         ...prev,
         images: updated,
-        imageUrl: prev.imageUrl || updated[0] || cleanUrl,
+        imageUrl: updated[0] || "",
       };
     });
-    setNewImageUrlInput("");
+  };
+
+  const handleSetCoverImage = (indexToCover: number) => {
+    setFormState((prev) => {
+      const target = prev.images[indexToCover];
+      const remaining = prev.images.filter((_, idx) => idx !== indexToCover);
+      const reordered = [target, ...remaining];
+      return {
+        ...prev,
+        images: reordered,
+        imageUrl: target,
+      };
+    });
   };
 
   const handleSaveProduct = async (e: React.FormEvent) => {
@@ -1907,7 +2233,11 @@ export default function AdminDashboardPage() {
     setIsSaving(true);
     try {
       const parsedPriceInr = parseFloat(formState.price);
-      const parsedSalePriceInr = formState.salePrice ? parseFloat(formState.salePrice) : null;
+      const parsedSalePriceInr = formState.salePrice ? parseFloat(formState.salePrice) : undefined;
+      const parsedPriceQar = formState.priceQatar
+        ? parseFloat(formState.priceQatar)
+        : Math.max(10, Math.round(parsedPriceInr / 20));
+      const parsedSalePriceQar = formState.salePriceQatar ? parseFloat(formState.salePriceQatar) : undefined;
 
       // Construct sizing variants for rings or bangles
       let variantAttributes = editingProduct?.variantAttributes
@@ -1916,13 +2246,7 @@ export default function AdminDashboardPage() {
 
       let finalStockCount = Math.max(0, parseInt(formState.stockCount) || 0);
 
-      const savedCategory = isRingCategory(formState.category)
-        ? "rings"
-        : isBangleCategory(formState.category)
-        ? "bangles-kada"
-        : formState.category;
-
-      if (isRingCategory(formState.category)) {
+      if (formState.category === "rings") {
         variantAttributes = variantAttributes.filter((a) => !/size/i.test(a.name));
         if (formState.sizingType === "adjustable") {
           variantAttributes.push({
@@ -1947,7 +2271,7 @@ export default function AdminDashboardPage() {
             sizeStock: activeSizeStock,
           });
         }
-      } else if (isBangleCategory(formState.category)) {
+      } else if (formState.category === "bangles-kada") {
         variantAttributes = variantAttributes.filter((a) => !/size/i.test(a.name));
         if (formState.sizingType === "adjustable") {
           variantAttributes.push({
@@ -1974,74 +2298,65 @@ export default function AdminDashboardPage() {
         }
       }
 
-      // Handle Color variant attribute
-      variantAttributes = variantAttributes.filter((a) => !/colou?r|finish/i.test(a.name));
-      if (formState.selectedColors && formState.selectedColors.length > 0) {
-        variantAttributes.push({
-          name: "Color",
-          options: formState.selectedColors,
-          colorImages: formState.colorImages || {},
-        });
+      const finalImages = formState.images.filter((img) => img && img.trim().length > 0);
+      if (finalImages.length === 0 && formState.imageUrl) {
+        finalImages.push(formState.imageUrl);
       }
-
-      const finalImages = formState.images.length > 0
-        ? formState.images
-        : formState.imageUrl
-        ? [formState.imageUrl]
-        : ["https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800"];
-      const primaryImage = finalImages[0];
+      if (finalImages.length === 0) {
+        finalImages.push("https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=800");
+      }
 
       if (editingProduct) {
         // Update existing product in DB and Store
         await updateProduct(editingProduct.id, {
           title: formState.title,
-          category: savedCategory,
-          price: parsedPriceInr,
-          salePrice: parsedSalePriceInr,
-          stockCount: finalStockCount,
-          inStock: finalStockCount > 0,
-          shortDescription: formState.shortDescription || formState.title,
-          description: formState.description || formState.title,
-          imageUrl: primaryImage,
-          images: finalImages,
-          featured: formState.featured,
-          isBestSeller: formState.isBestSeller,
-          isNewArrival: formState.isNewArrival,
-          inSignatureCouture: formState.inSignatureCouture,
-          variantAttributes,
-        });
-
-        // Sync with signature couture list
-        const isInList = signatureCoutureIds.includes(editingProduct.id);
-        if (formState.inSignatureCouture && !isInList) {
-          await setSignatureCoutureIds([...signatureCoutureIds, editingProduct.id]);
-        } else if (!formState.inSignatureCouture && isInList) {
-          await setSignatureCoutureIds(signatureCoutureIds.filter((id) => id !== editingProduct.id));
-        }
-      } else {
-        // Create new product in DB and Store
-        const created = await addProduct({
-          title: formState.title,
           category: formState.category,
           price: parsedPriceInr,
           salePrice: parsedSalePriceInr,
+          priceQatar: parsedPriceQar,
+          salePriceQatar: parsedSalePriceQar,
           stockCount: finalStockCount,
           inStock: finalStockCount > 0,
           shortDescription: formState.shortDescription || formState.title,
           description: formState.description || formState.title,
-          imageUrl: primaryImage,
           images: finalImages,
-          tags: [formState.category, "New"],
           featured: formState.featured,
           isBestSeller: formState.isBestSeller,
           isNewArrival: formState.isNewArrival,
-          inSignatureCouture: formState.inSignatureCouture,
           variantAttributes,
         });
+      } else {
+        // Create new product in DB and Store
+        const generatedSlug =
+          formState.title
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "") +
+          "-" +
+          Date.now().toString(36);
 
-        if (created && formState.inSignatureCouture) {
-          await setSignatureCoutureIds([...signatureCoutureIds, created.id]);
-        }
+        await addProduct({
+          title: formState.title,
+          slug: generatedSlug,
+          category: formState.category,
+          price: parsedPriceInr,
+          salePrice: parsedSalePriceInr,
+          priceQatar: parsedPriceQar,
+          salePriceQatar: parsedSalePriceQar,
+          stockCount: finalStockCount,
+          inStock: finalStockCount > 0,
+          shortDescription: formState.shortDescription || formState.title,
+          description: formState.description || formState.title,
+          images: finalImages,
+          tags: [formState.category, "New"],
+          rating: 5,
+          reviewCount: 0,
+          featured: formState.featured,
+          isBestSeller: formState.isBestSeller,
+          isNewArrival: formState.isNewArrival,
+          variantAttributes,
+        });
       }
       setIsModalOpen(false);
     } catch (err: any) {
@@ -2051,7 +2366,14 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Dynamically extract categories with real-time live product counts (100% matched with storefront)
+  // Dynamically extract categories sorted by display order
+  const sortedCategories = useMemo(() => {
+    const list = [...categoriesList];
+    list.sort((a, b) => (Number(a.order ?? 999)) - (Number(b.order ?? 999)));
+    return list;
+  }, [categoriesList]);
+
+  // Dynamically extract categories with live product counts
   const categoryFilterOptions = useMemo(() => {
     const list: { slug: string; name: string; count: number }[] = [];
     const seenSlugs = new Set<string>();
@@ -2061,30 +2383,20 @@ export default function AdminDashboardPage() {
       const norm = normalizeCategorySlug(slug);
       if (!norm || seenSlugs.has(norm)) return;
       seenSlugs.add(norm);
-
       const count = products.filter((p) => matchesCategory(p, slug)).length;
-      list.push({
-        slug: c.slug,
-        name: c.name,
-        count,
-      });
+      list.push({ slug, name: c.name, count });
     });
 
-    // Also include any categories in products not explicitly in sortedCategories
+    // Also include any categories found on products that aren't in categoriesList
     products.forEach((p) => {
-      const cat = (p.category || "").trim();
-      if (!cat) return;
-      const norm = normalizeCategorySlug(cat);
-      if (!seenSlugs.has(norm)) {
+      const slug = (p.category || "").trim();
+      const norm = normalizeCategorySlug(slug);
+      if (norm && !seenSlugs.has(norm)) {
         seenSlugs.add(norm);
-        const count = products.filter((item) => matchesCategory(item, cat)).length;
-        const name = cat
-          .split(/[-_]/)
-          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-          .join(" ");
+        const count = products.filter((prod) => matchesCategory(prod, slug)).length;
         list.push({
-          slug: cat,
-          name,
+          slug,
+          name: slug.charAt(0).toUpperCase() + slug.slice(1).replace(/-/g, " "),
           count,
         });
       }
@@ -2093,30 +2405,18 @@ export default function AdminDashboardPage() {
     return list;
   }, [sortedCategories, products]);
 
-  const filteredInventory = useMemo(() => {
-    return products.filter((p) => {
-      // 1. Category Filter - 100% unified with Storefront rules
-      if (selectedCategoryFilter !== "all") {
-        if (!matchesCategory(p, selectedCategoryFilter)) {
-          return false;
-        }
-      }
+  const filteredInventory = products.filter((p) => {
+    const matchesSearch =
+      !searchQuery ||
+      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.tags && p.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())));
 
-      // 2. Search Query Filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const titleMatch = (p.title || "").toLowerCase().includes(q);
-        const catMatch = (p.category || "").toLowerCase().includes(q);
-        const skuMatch = (p.id || "").toLowerCase().includes(q);
-        const tagMatch = Array.isArray(p.tags) && p.tags.some((t: string) => t.toLowerCase().includes(q));
-        if (!titleMatch && !catMatch && !skuMatch && !tagMatch) {
-          return false;
-        }
-      }
+    const matchesCat =
+      selectedCategoryFilter === "all" || matchesCategory(p, selectedCategoryFilter);
 
-      return true;
-    });
-  }, [products, selectedCategoryFilter, searchQuery]);
+    return matchesSearch && matchesCat;
+  });
 
   if (isAuthenticated === null) {
     return (
@@ -2157,16 +2457,15 @@ export default function AdminDashboardPage() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground flex items-center justify-between">
-                <span>Admin Username or Email</span>
-                <span className="text-[10px] text-muted-foreground font-mono">admin@noomiscouture</span>
+              <label className="text-xs font-semibold text-foreground">
+                Admin Username or Email
               </label>
               <div className="relative">
                 <input
                   type="text"
                   required
                   autoFocus
-                  placeholder="admin@noomiscouture"
+                  placeholder="Enter username or email"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   className="w-full px-3.5 py-2.5 pl-10 text-xs rounded-xl bg-background border border-border focus:ring-1 focus:ring-primary outline-none transition-all"
@@ -2176,15 +2475,14 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground flex items-center justify-between">
-                <span>Secret Password</span>
-                <span className="text-[10px] text-muted-foreground font-mono">noomi@2026</span>
+              <label className="text-xs font-semibold text-foreground">
+                Password
               </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
                   required
-                  placeholder="••••••••••••"
+                  placeholder="Enter password"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   className="w-full px-3.5 py-2.5 pl-10 pr-10 text-xs rounded-xl bg-background border border-border focus:ring-1 focus:ring-primary outline-none transition-all font-mono"
@@ -2256,6 +2554,13 @@ export default function AdminDashboardPage() {
               <span>Add New Category</span>
             </button>
             <Link
+              href="/admin/pos"
+              className="px-4 py-2.5 rounded-xl border border-[#C5A059]/60 bg-[#FAF7F2] text-[#502146] hover:bg-[#EADBBE]/40 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 text-[#C5A059]" />
+              <span>POS Terminal</span>
+            </Link>
+            <Link
               href="/"
               className="px-4 py-2.5 rounded-xl border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
@@ -2285,18 +2590,6 @@ export default function AdminDashboardPage() {
           >
             <Package className="w-4 h-4" />
             <span>Product Catalog & Editing {hasLoaded ? `(${products.length})` : "(...)"}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("collections")}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg transition-all ${
-              activeTab === "collections"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
-            }`}
-          >
-            <Sparkles className="w-4 h-4 text-[#C2A265]" />
-            <span>Categories ({categoriesList.length})</span>
           </button>
 
           <button
@@ -2348,15 +2641,15 @@ export default function AdminDashboardPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab("signature")}
+            onClick={() => setActiveTab("collections")}
             className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg transition-all ${
-              activeTab === "signature"
+              activeTab === "collections"
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
-            <Star className="w-4 h-4 text-[#C2A265]" />
-            <span>Signature Couture ({signatureCoutureIds.length})</span>
+            <Sparkles className="w-4 h-4 text-[#C5A059]" />
+            <span>Curated Collections Cards ({categoriesList.length})</span>
           </button>
 
           <button
@@ -2370,144 +2663,135 @@ export default function AdminDashboardPage() {
             <Instagram className="w-4 h-4 text-[#E1306C]" />
             <span>Follow The House (Reels) ({instagramVideosList.length})</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab("site-images")}
+            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg transition-all ${
+              activeTab === "site-images"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            }`}
+          >
+            <ImageIcon className="w-4 h-4 text-[#7E22CE]" />
+            <span>Website Media &amp; Images</span>
+          </button>
         </div>
 
         {/* Tab: Product Catalog Management & Editing */}
         {activeTab === "inventory" && (
           <div className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-6">
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                    <span>Product Catalog</span>
-                    {hasLoaded ? (
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                        {filteredInventory.length} of {products.length} Pieces
-                      </span>
-                    ) : (
-                      <span className="text-xs font-normal text-muted-foreground animate-pulse">
-                        Syncing catalog...
-                      </span>
-                    )}
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Filter by category or search to edit prices, update stock levels, or manage catalog items.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-                  {/* Category Dropdown Filter */}
-                  <div className="relative w-full sm:w-52">
-                    <Filter className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-                    <select
-                      value={selectedCategoryFilter}
-                      onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-                      className="w-full pl-8 pr-8 py-1.5 text-xs rounded-lg bg-muted/40 border border-border focus:ring-1 focus:ring-primary outline-none font-medium text-foreground cursor-pointer appearance-none hover:bg-muted/60 transition-colors"
-                      title="Filter products by category"
-                    >
-                      <option value="all">All Categories ({products.length})</option>
-                      {categoryFilterOptions.map((c) => (
-                        <option key={c.slug} value={c.slug}>
-                          {c.name} ({c.count})
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-                  </div>
-
-                  {/* Search filter in catalog */}
-                  <div className="relative w-full sm:w-60">
-                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      type="text"
-                      placeholder="Search title, SKU, tag..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg bg-muted/40 border border-border focus:ring-1 focus:ring-primary outline-none"
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery("")}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
-                        title="Clear search query"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleOpenAddCategory}
-                    className="px-3.5 py-1.5 rounded-lg border border-border hover:border-primary/50 text-xs font-semibold text-foreground hover:bg-muted flex items-center gap-1.5 transition-colors shrink-0 shadow-xs"
-                    title="Add a new jewelry category"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-primary" />
-                    <span>Add Category</span>
-                  </button>
-                </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <span>Product Catalog</span>
+                  {hasLoaded ? (
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                      {filteredInventory.length} Pieces
+                    </span>
+                  ) : (
+                    <span className="text-xs font-normal text-muted-foreground animate-pulse">
+                      Syncing catalog...
+                    </span>
+                  )}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Add, edit prices, update stock levels, or remove pieces from your live catalog.
+                </p>
               </div>
 
-              {/* Quick-Filter Category Pills Bar (One-click jump to category) */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 pt-2 no-scrollbar border-t border-border/50">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
-                  <Filter className="w-3 h-3" />
-                  <span>Category:</span>
-                </span>
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                {/* Search filter in catalog */}
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Filter products..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg bg-muted/40 border border-border focus:ring-1 focus:ring-primary outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
+                      title="Clear search query"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
 
                 <button
                   type="button"
-                  onClick={() => setSelectedCategoryFilter("all")}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
-                    selectedCategoryFilter === "all"
-                      ? "bg-[#1A3122] text-white shadow-xs"
-                      : "bg-muted/50 hover:bg-muted text-stone-600 hover:text-foreground border border-border/60"
-                  }`}
+                  onClick={handleOpenAddCategory}
+                  className="px-3.5 py-1.5 rounded-lg border border-border hover:border-primary/50 text-xs font-semibold text-foreground hover:bg-muted flex items-center gap-1.5 transition-colors shrink-0 shadow-xs"
+                  title="Add a new jewelry category"
                 >
-                  <span>All Pieces</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${selectedCategoryFilter === "all" ? "bg-white/20 text-white" : "bg-black/5 text-stone-500"}`}>
-                    {products.length}
-                  </span>
+                  <Plus className="w-3.5 h-3.5 text-primary" />
+                  <span>Add Category</span>
                 </button>
-
-                {categoryFilterOptions.map((cat) => {
-                  const isActive = selectedCategoryFilter === cat.slug;
-                  return (
-                    <button
-                      key={cat.slug}
-                      type="button"
-                      onClick={() => setSelectedCategoryFilter(cat.slug)}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
-                        isActive
-                          ? "bg-[#1A3122] text-white shadow-xs"
-                          : "bg-muted/50 hover:bg-muted text-stone-600 hover:text-foreground border border-border/60"
-                      }`}
-                    >
-                      <span>{cat.name}</span>
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? "bg-white/20 text-white" : "bg-black/5 text-stone-500"}`}>
-                        {cat.count}
-                      </span>
-                    </button>
-                  );
-                })}
-
-                {/* Reset Filter Button */}
-                {(selectedCategoryFilter !== "all" || searchQuery.trim()) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategoryFilter("all");
-                      setSearchQuery("");
-                    }}
-                    className="px-2.5 py-1 rounded-full text-xs font-medium text-stone-500 hover:text-destructive hover:bg-destructive/10 transition-colors whitespace-nowrap flex items-center gap-1 ml-auto shrink-0"
-                    title="Reset all filters"
-                  >
-                    <X className="w-3 h-3" />
-                    <span>Reset Filter</span>
-                  </button>
-                )}
               </div>
+            </div>
+
+            {/* Quick-Filter Category Pills Bar */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 pt-2 no-scrollbar border-t border-border/50">
+              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
+                <Filter className="w-3 h-3" />
+                <span>Category:</span>
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryFilter("all")}
+                className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+                  selectedCategoryFilter === "all"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "bg-muted/50 hover:bg-muted text-stone-600 dark:text-stone-300 hover:text-foreground border border-border/60"
+                }`}
+              >
+                <span>All Pieces</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${selectedCategoryFilter === "all" ? "bg-white/20 text-white" : "bg-black/5 text-stone-500 dark:bg-white/10 dark:text-stone-400"}`}>
+                  {products.length}
+                </span>
+              </button>
+
+              {categoryFilterOptions.map((cat) => {
+                const isActive = selectedCategoryFilter === cat.slug;
+                return (
+                  <button
+                    key={cat.slug}
+                    type="button"
+                    onClick={() => setSelectedCategoryFilter(cat.slug)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "bg-muted/50 hover:bg-muted text-stone-600 dark:text-stone-300 hover:text-foreground border border-border/60"
+                    }`}
+                  >
+                    <span>{cat.name}</span>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? "bg-white/20 text-white" : "bg-black/5 text-stone-500 dark:bg-white/10 dark:text-stone-400"}`}>
+                      {cat.count}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {/* Reset Filter Button */}
+              {(selectedCategoryFilter !== "all" || searchQuery.trim()) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategoryFilter("all");
+                    setSearchQuery("");
+                  }}
+                  className="px-2.5 py-1 rounded-full text-xs font-medium text-stone-500 hover:text-destructive hover:bg-destructive/10 transition-colors whitespace-nowrap flex items-center gap-1 ml-auto shrink-0"
+                  title="Reset all filters"
+                >
+                  <X className="w-3 h-3" />
+                  <span>Reset Filter</span>
+                </button>
+              )}
             </div>
 
             {!hasLoaded && products.length === 0 ? (
@@ -2519,14 +2803,14 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
             ) : filteredInventory.length === 0 ? (
-              <div className="py-16 text-center space-y-3 bg-muted/10 rounded-2xl border border-dashed border-border p-8">
+              <div className="py-16 text-center space-y-2 bg-muted/10 rounded-2xl border border-dashed border-border p-8">
                 <Package className="w-8 h-8 text-muted-foreground mx-auto" />
                 <p className="text-xs font-bold text-foreground">No products found</p>
                 <p className="text-[11px] text-muted-foreground max-w-md mx-auto">
                   {selectedCategoryFilter !== "all" && searchQuery
                     ? `No pieces found in category "${categoryFilterOptions.find((c) => c.slug === selectedCategoryFilter)?.name || selectedCategoryFilter}" matching "${searchQuery}".`
                     : selectedCategoryFilter !== "all"
-                    ? `No pieces currently listed under category "${categoryFilterOptions.find((c) => c.slug === selectedCategoryFilter)?.name || selectedCategoryFilter}".`
+                    ? `No pieces currently listed under category "${categoryFilterOptions.find((c) => c.slug === selectedCategoryFilter)?.name || selectedCategoryFilter}". Click 'Add New Product' to add one.`
                     : searchQuery
                     ? `No pieces match "${searchQuery}". Try a different search query.`
                     : "Your live catalog is currently empty. Click 'Add New Product' to get started."}
@@ -2538,10 +2822,9 @@ export default function AdminDashboardPage() {
                       setSelectedCategoryFilter("all");
                       setSearchQuery("");
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-xs"
+                    className="px-3.5 py-1.5 rounded-lg border border-border text-xs font-semibold hover:bg-muted mt-2 transition-colors"
                   >
-                    <X className="w-3.5 h-3.5" />
-                    <span>View All Products</span>
+                    Clear Active Filters
                   </button>
                 )}
               </div>
@@ -2563,37 +2846,43 @@ export default function AdminDashboardPage() {
                     <tr key={product.id} className="hover:bg-muted/30">
                       <td className="py-3">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={product.images[0] || "/images/noomis-brand-card.png"}
-                            alt=""
-                            loading="lazy"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = "/images/noomis-brand-card.png";
-                            }}
-                            className="w-10 h-12 object-cover rounded-md border border-border bg-stone-100"
-                          />
+                          <div className="relative w-10 h-12 rounded-md overflow-hidden border border-border bg-stone-100 dark:bg-stone-900 shrink-0 flex items-center justify-center">
+                            {product.images && product.images.length > 0 && !product.images[0].includes("about-model-necklace.jpg") ? (
+                              <img
+                                src={product.images[0]}
+                                alt={product.title || "Product"}
+                                loading="lazy"
+                                onError={(e) => {
+                                  (e.currentTarget as HTMLElement).style.display = "none";
+                                  const fb = e.currentTarget.parentElement?.querySelector(".inv-fallback-badge") as HTMLElement;
+                                  if (fb) fb.style.display = "flex";
+                                }}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : null}
+                            <div
+                              className="inv-fallback-badge w-full h-full flex flex-col items-center justify-center text-muted-foreground bg-muted/40 p-1 text-center"
+                              style={{ display: product.images && product.images.length > 0 && !product.images[0].includes("about-model-necklace.jpg") ? "none" : "flex" }}
+                            >
+                              <Package className="w-3.5 h-3.5 text-primary/70 mb-0.5" />
+                              <span className="text-[7px] font-bold uppercase truncate max-w-full font-mono text-muted-foreground">
+                                {(product.title || "PROD").slice(0, 5)}
+                              </span>
+                            </div>
+                          </div>
                           <div>
                             <span className="font-bold text-foreground block">{product.title}</span>
                             <span className="text-[10px] text-muted-foreground font-mono">/{product.slug}</span>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 capitalize text-muted-foreground">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCategoryFilter(product.category || "all")}
-                          title={`Filter catalog by "${product.category}"`}
-                          className="hover:text-primary hover:underline transition-colors text-left font-medium"
-                        >
-                          {product.category}
-                        </button>
-                      </td>
+                      <td className="py-3 capitalize text-muted-foreground">{product.category}</td>
                       <td className="py-3 font-semibold text-foreground">
                         <div className="flex flex-col text-xs leading-tight">
                           <span className="text-foreground">
                             {formatPrice(product.salePrice || product.price, "INR")}
                             {product.salePrice && (
-                              <span className="text-[10px] text-muted-foreground line-through ml-1.5 font-normal">
+                              <span className="text-[10px] text-muted-foreground line-through ml-1">
                                 {formatPrice(product.price, "INR")}
                               </span>
                             )}
@@ -2612,7 +2901,7 @@ export default function AdminDashboardPage() {
                         </span>
                       </td>
                       <td className="py-3">
-                        <div className="flex gap-1 flex-wrap items-center">
+                        <div className="flex gap-1 flex-wrap">
                           {product.featured && (
                             <span className="text-[10px] bg-primary/10 text-primary font-bold px-1.5 py-0.5 rounded">
                               Featured
@@ -2623,41 +2912,10 @@ export default function AdminDashboardPage() {
                               Best Seller
                             </span>
                           )}
-                          {(signatureCoutureIds.includes(product.id) || product.inSignatureCouture) && (
-                            <span className="text-[10px] bg-[#C2A265]/20 text-[#8F7234] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 border border-[#C2A265]/40">
-                              <Star className="w-2.5 h-2.5 fill-[#C2A265] text-[#C2A265]" />
-                              Signature
-                            </span>
-                          )}
                         </div>
                       </td>
                       <td className="py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await toggleSignatureCoutureProduct(product.id);
-                            }}
-                            className={`px-2 py-1.5 rounded-md text-[11px] font-semibold border transition-colors flex items-center gap-1 ${
-                              signatureCoutureIds.includes(product.id) || product.inSignatureCouture
-                                ? "bg-[#C2A265]/20 border-[#C2A265] text-[#8F7234] hover:bg-[#C2A265]/30"
-                                : "bg-muted/50 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-                            }`}
-                            title="Toggle Homepage Signature Couture showcase"
-                          >
-                            <Star
-                              className={`w-3 h-3 ${
-                                signatureCoutureIds.includes(product.id) || product.inSignatureCouture
-                                  ? "fill-[#C2A265] text-[#C2A265]"
-                                  : ""
-                              }`}
-                            />
-                            <span>
-                              {signatureCoutureIds.includes(product.id) || product.inSignatureCouture
-                                ? "In Signature"
-                                : "+ Signature"}
-                            </span>
-                          </button>
+                        <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => openEditModal(product)}
                             className="p-1.5 rounded-md hover:bg-muted text-foreground flex items-center gap-1 font-semibold text-xs border border-border hover:border-primary transition-colors"
@@ -2734,32 +2992,107 @@ export default function AdminDashboardPage() {
         {/* Tab: Order Fulfillment */}
         {activeTab === "orders" && (
           <div className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
                   Order Fulfillment Queue
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Manage incoming customer orders, review deliveries, and update processing statuses.
+                  Manage incoming customer orders, review deliveries, and send 1-click WhatsApp confirmations.
                 </p>
               </div>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-primary/10 text-primary">
-                {orders.length} Total Orders
-              </span>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-primary/10 text-primary">
+                  {paidOrders.length} Paid Orders
+                </span>
+                <button
+                  type="button"
+                  onClick={() => fetchOrders(true)}
+                  disabled={isSyncingOrders}
+                  className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-foreground transition-all shadow-sm active:scale-95 disabled:opacity-50"
+                  title="Sync captured payments directly from Razorpay"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncingOrders ? "animate-spin text-primary" : "text-muted-foreground"}`} />
+                  <span>{isSyncingOrders ? "Syncing..." : "Sync Razorpay"}</span>
+                </button>
+              </div>
             </div>
 
-            <div className="space-y-4">
-              {orders.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground text-xs bg-muted/20 rounded-xl border border-border">
-                  No orders found in fulfillment queue yet.
+            {/* Search & Filter Orders */}
+            <div className="flex flex-col sm:flex-row items-center gap-3 justify-between pt-1">
+              <div className="relative w-full sm:w-80">
+                <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search order #, customer, or phone..."
+                  value={orderSearchQuery}
+                  onChange={(e) => setOrderSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
+                />
+              </div>
+              {orderSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setOrderSearchQuery("")}
+                  className="text-xs text-muted-foreground hover:text-foreground self-start sm:self-auto"
+                >
+                  Clear search
+                </button>
+              )}
+            </div>
+
+            {isBlobStoreBlocked && (
+              <div className="p-3.5 sm:p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-xs">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-sm">Vercel Blob Storage is Blocked (10 GB Monthly Transfer Limit Reached)</p>
+                    <p className="mt-0.5 text-muted-foreground leading-relaxed">
+                      Your Vercel Blob store (<code className="font-mono text-[11px] font-bold text-foreground">alnaya-blob</code>) reached its 10 GB limit and was paused by Vercel, returning HTTP 403 on images.
+                      To restore all product photos instantly, open your Vercel Dashboard to unblock the store or upgrade to Pro.
+                    </p>
+                  </div>
                 </div>
-              ) : (
-                orders.map((order) => {
-                  const customerName =
+                <a
+                  href="https://vercel.com/dashboard"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shrink-0 transition-colors shadow-xs inline-flex items-center gap-1"
+                >
+                  <span>Open Vercel</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
+
+            <div className="space-y-4 pt-2">
+              {(() => {
+                const displayedOrders = paidOrders.filter((o) => {
+                  if (!orderSearchQuery.trim()) return true;
+                  const q = orderSearchQuery.toLowerCase();
+                  const num = (o.orderNumber || o.id || "").toLowerCase();
+                  const name = (o.customer?.fullName || (o as any).customerName || "").toLowerCase();
+                  const phone = (o.customer?.phone || (o as any).customerPhone || "").toLowerCase();
+                  return num.includes(q) || name.includes(q) || phone.includes(q);
+                });
+
+                if (displayedOrders.length === 0) {
+                  return (
+                    <div className="text-center py-12 text-muted-foreground text-xs bg-muted/20 rounded-xl border border-border">
+                      {orderSearchQuery
+                        ? `No orders matching "${orderSearchQuery}".`
+                        : "No orders found in fulfillment queue yet."}
+                    </div>
+                  );
+                }
+
+                return displayedOrders.map((order) => {
+                  const customerName = formatTitleCase(
                     order.customer?.fullName ||
                     (order.customer as any)?.name ||
                     (order as any).customerName ||
-                    "Valued Customer";
+                    "Valued Customer"
+                  );
                   const customerEmail =
                     order.customer?.email ||
                     (order as any).customerEmail ||
@@ -2768,20 +3101,12 @@ export default function AdminDashboardPage() {
                     order.customer?.phone ||
                     (order as any).customerPhone ||
                     "";
-                  const streetAddress =
-                    order.customer?.address?.street ||
-                    (order.customer as any)?.shippingAddress?.line1 ||
-                    (order as any).shippingAddress ||
-                    "Direct delivery";
-                  const cityAddress =
-                    order.customer?.address?.city ||
-                    (order.customer as any)?.shippingAddress?.city ||
-                    "";
+                  const fullDisplayAddress = cleanDeliveryAddress(order);
 
                   return (
                     <div
                       key={order.id}
-                      className="p-4 rounded-xl border border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-primary/40 transition-colors"
+                      className="p-4 rounded-xl border border-border bg-muted/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-primary/40 transition-colors"
                     >
                       <div className="space-y-1.5 flex-1">
                         <div className="flex items-center gap-3 flex-wrap">
@@ -2795,70 +3120,177 @@ export default function AdminDashboardPage() {
                             {order.paymentMethod || "WhatsApp Order"}
                           </span>
                         </div>
-                        <p className="text-xs text-foreground font-medium">
-                          {customerName} • {customerEmail} {customerPhone ? `• ${customerPhone}` : ""}
+                        <p className="text-xs text-foreground font-medium flex items-center gap-1.5 flex-wrap">
+                          <span>{customerName}</span>
+                          <span>•</span>
+                          <span>{customerEmail}</span>
+                          {customerPhone && (
+                            <>
+                              <span>•</span>
+                              <a
+                                href={`https://wa.me/${cleanPhoneForWhatsApp(customerPhone)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Chat on WhatsApp"
+                                className="text-[#075E54] dark:text-[#25D366] hover:underline font-bold inline-flex items-center gap-1"
+                              >
+                                <MessageCircle className="w-3 h-3 fill-current" />
+                                <span>{customerPhone}</span>
+                              </a>
+                            </>
+                          )}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          {streetAddress}
-                          {cityAddress ? `, ${cityAddress}` : ""}
+                          {fullDisplayAddress}
                         </p>
                         {order.items && order.items.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {order.items.map((item: any, i: number) => (
-                              <span
-                                key={i}
-                                className="text-[10px] bg-background border border-border px-2 py-0.5 rounded text-foreground font-medium"
-                              >
-                                {item.quantity || 1}x {item.title || item.name}
-                              </span>
-                            ))}
+                          <div className="pt-2 space-y-1.5">
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+                              Ordered Items ({order.items.length})
+                            </span>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {order.items.map((item: any, i: number) => {
+                                const itemImg =
+                                  item.image ||
+                                  (item.images && item.images[0]) ||
+                                  products.find((p) => p.id === item.productId || p.id === item.id || p.slug === item.slug)?.images?.[0] ||
+                                  "/images/about-model-necklace.jpg";
+                                const variantText = item.selectedVariant
+                                  ? typeof item.selectedVariant.options === "object"
+                                    ? Object.values(item.selectedVariant.options).join(" / ")
+                                    : String(item.selectedVariant.name || item.selectedVariant)
+                                  : null;
+
+                                return (
+                                  <div
+                                    key={i}
+                                    className="flex items-center gap-2.5 p-2 rounded-xl bg-background border border-border/80 shadow-xs"
+                                  >
+                                    <a
+                                      href={itemImg && !itemImg.includes("about-model-necklace.jpg") ? itemImg : undefined}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      title={item.title || item.name || "Ordered product"}
+                                      className="relative w-12 h-12 rounded-lg overflow-hidden border border-border bg-stone-100 dark:bg-stone-900 shrink-0 aspect-square group/img hover:border-primary transition-all flex items-center justify-center cursor-pointer"
+                                    >
+                                      {itemImg && !itemImg.includes("about-model-necklace.jpg") ? (
+                                        <img
+                                          src={itemImg}
+                                          alt={item.title || item.name || "Ordered product"}
+                                          className="w-full h-full object-cover group-hover/img:scale-105 transition-transform"
+                                          onError={(e) => {
+                                            (e.currentTarget as HTMLElement).style.display = "none";
+                                            const fb = e.currentTarget.parentElement?.querySelector(".img-fallback-badge") as HTMLElement;
+                                            if (fb) fb.style.display = "flex";
+                                          }}
+                                        />
+                                      ) : null}
+                                      <div
+                                        className="img-fallback-badge w-full h-full flex flex-col items-center justify-center text-muted-foreground bg-muted/40 p-1 text-center"
+                                        style={{ display: itemImg && !itemImg.includes("about-model-necklace.jpg") ? "none" : "flex" }}
+                                      >
+                                        <Package className="w-4 h-4 text-primary/70 mb-0.5" />
+                                        <span className="text-[7.5px] font-bold uppercase truncate max-w-full font-mono text-muted-foreground">
+                                          {(item.title || item.name || "PIECE").slice(0, 6)}
+                                        </span>
+                                      </div>
+                                      <span className="absolute bottom-0.5 right-0.5 bg-black/80 text-white text-[9px] font-bold px-1 rounded shadow-xs z-10 pointer-events-none">
+                                        ×{item.quantity || 1}
+                                      </span>
+                                    </a>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-xs font-bold text-foreground truncate" title={item.title || item.name}>
+                                        {item.title || item.name}
+                                      </p>
+                                      {variantText && (
+                                        <p className="text-[10px] text-muted-foreground truncate">
+                                          Variant: {variantText}
+                                        </p>
+                                      )}
+                                      <p className="text-[11px] font-mono font-semibold text-primary">
+                                        {formatPrice((item.price || 0) * (item.quantity || 1))}
+                                      </p>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
                         )}
                       </div>
 
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-4 shrink-0">
-                        <div className="text-right sm:text-right space-y-0.5">
-                          <span className="text-[10px] uppercase font-bold text-muted-foreground block">Total</span>
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0 flex-wrap lg:justify-end">
+                        <div className="text-left sm:text-right">
+                          <span className="text-[10px] uppercase font-bold text-muted-foreground">Total</span>
                           <p className="text-sm font-black text-foreground">
                             {formatPrice(order.grandTotal || 0)}
                           </p>
-                          {order.discountTotal && order.discountTotal > 0 && (
-                            <span className="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/60">
-                              Discount (-{formatPrice(order.discountTotal)})
-                            </span>
-                          )}
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <select
+                          value={order.status || "processing"}
+                          onChange={(e) =>
+                            handleUpdateOrderStatus(order.id, e.target.value as OrderStatus)
+                          }
+                          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-card border border-border focus:ring-1 focus:ring-primary cursor-pointer"
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="processing">Processing</option>
+                          <option value="shipped">Shipped</option>
+                          <option value="delivered">Delivered</option>
+                          <option value="cancelled">Cancelled</option>
+                        </select>
+
+                        {/* WhatsApp Actions */}
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <button
                             type="button"
-                            onClick={() => setSelectedOrderForWhatsApp(order)}
-                            className="px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95"
-                            title="Send Beautified WhatsApp Confirmation"
+                            onClick={() => handleSendWhatsApp(order, "confirmation")}
+                            title="Send Order Confirmation via WhatsApp to customer"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#075E54] dark:text-[#25D366] border border-[#25D366]/40 text-xs font-bold transition-all shadow-sm active:scale-95"
                           >
-                            <MessageSquare className="w-3.5 h-3.5 fill-current" />
-                            <span>WhatsApp</span>
+                            <MessageCircle className="w-3.5 h-3.5 fill-current text-[#25D366]" />
+                            <span>WhatsApp Confirmation</span>
                           </button>
 
-                          <select
-                            value={order.status || "processing"}
-                            onChange={(e) =>
-                              handleUpdateOrderStatus(order.id, e.target.value as OrderStatus)
-                            }
-                            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-card border border-border focus:ring-1 focus:ring-primary cursor-pointer"
+                          <button
+                            type="button"
+                            onClick={() => handleSendWhatsApp(order, "dispatch")}
+                            title="Send Dispatch & Tracking link via WhatsApp"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold transition-all"
                           >
-                            <option value="pending">Pending</option>
-                            <option value="processing">Processing</option>
-                            <option value="shipped">Shipped</option>
-                            <option value="delivered">Delivered</option>
-                            <option value="cancelled">Cancelled</option>
-                          </select>
+                            <Truck className="w-3.5 h-3.5 text-primary" />
+                            <span className="hidden sm:inline">Dispatch</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleCopyWhatsAppText(order, "confirmation")}
+                            title="Copy confirmation message to clipboard"
+                            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-medium transition-all"
+                          >
+                            {copiedOrderId === `${order.id}_confirmation` ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditOrder(order)}
+                            title="Edit customer address and order items"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold transition-all active:scale-95"
+                          >
+                            <Pencil className="w-3.5 h-3.5 text-primary" />
+                            <span className="hidden sm:inline">Edit Details</span>
+                          </button>
                         </div>
                       </div>
                     </div>
                   );
-                })
-              )}
+                });
+              })()}
             </div>
           </div>
         )}
@@ -2898,17 +3330,17 @@ export default function AdminDashboardPage() {
               <div className="p-5 rounded-xl bg-muted/30 border border-border space-y-3">
                 <div className="flex items-center gap-2 text-foreground font-bold text-xs uppercase tracking-wider">
                   <Truck className="w-4 h-4 text-emerald-600" />
-                  <span>Pan-India Shipping & Payments</span>
+                  <span>Shipping & Delivery Policy</span>
                 </div>
                 <div className="text-xs space-y-1.5 text-muted-foreground">
                   <p>
-                    🇮🇳 India (INR ₹):{" "}
+                    Delivery:{" "}
                     <strong className="text-foreground">
-                      Free delivery on orders above ₹{storeConfig.commerce.freeShippingThreshold} (Kerala ₹50 • Outside Kerala ₹70 below)
+                      Free Shipping on orders above ₹{storeConfig.commerce.freeShippingThreshold} (Kerala ₹{storeConfig.commerce.shippingFeeKerala}, Outside Kerala ₹{storeConfig.commerce.shippingFeeOutsideKerala})
                     </strong>
                   </p>
-                  <p>Ordering Method: <strong className="text-foreground">Razorpay Instant Gateway Checkout (Cards, UPI, Netbanking)</strong></p>
-                  <p>Discount Policy: <strong className="text-foreground font-semibold">Standard Store Rates • Promotional Code Discretion</strong></p>
+                  <p>Ordering Method: <strong className="text-foreground">Instant WhatsApp Order Direct Checkout</strong></p>
+                  <p>Payment Modes: <strong className="text-foreground">Direct UPI (GPay/PhonePe/Paytm), COD & Direct Bank Transfer</strong></p>
                 </div>
               </div>
 
@@ -2927,7 +3359,7 @@ export default function AdminDashboardPage() {
                       rel="noreferrer"
                       className="text-primary hover:underline font-mono text-[11px]"
                     >
-                      @houseofdaneen ↗
+                      @alnaya.in ↗
                     </a>
                   </p>
                   <p>
@@ -2938,7 +3370,7 @@ export default function AdminDashboardPage() {
                       rel="noreferrer"
                       className="text-primary hover:underline font-mono text-[11px]"
                     >
-                      House of Daneen Official Page ↗
+                      Alnaya Official Page ↗
                     </a>
                   </p>
                   <p>
@@ -2955,58 +3387,16 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Admin Portal Access Credentials */}
+              {/* Admin Portal Security */}
               <div className="p-5 rounded-xl bg-muted/30 border border-border space-y-3">
                 <div className="flex items-center gap-2 text-foreground font-bold text-xs uppercase tracking-wider">
-                  <KeyRound className="w-4 h-4 text-amber-600" />
-                  <span>Admin Access Credentials</span>
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <span>Admin Session Security</span>
                 </div>
                 <div className="text-xs space-y-1.5 text-muted-foreground">
                   <p>Portal URL: <strong className="text-foreground font-mono">/admin</strong></p>
-                  <p>Username / Email: <strong className="text-foreground font-mono">admin@noomiscouture</strong> (or <span className="font-mono">admin</span>)</p>
-                  <p>Default Password: <strong className="text-foreground font-mono">noomi@2026</strong></p>
+                  <p>Authentication: <strong className="text-emerald-700">Protected Administrator Session</strong></p>
                   <p>Session Security: <strong className="text-emerald-700">Encrypted Local Storage Authentication</strong></p>
-                </div>
-              </div>
-
-              {/* Vercel Blob CDN & Database Bandwidth Optimization */}
-              <div className="p-5 rounded-xl bg-muted/30 border border-border space-y-3 col-span-1 md:col-span-2">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-2 text-foreground font-bold text-xs uppercase tracking-wider">
-                    <Cloud className="w-4 h-4 text-blue-500" />
-                    <span>Vercel Blob CDN & Database Bandwidth Optimization</span>
-                  </div>
-                  <span className="text-[11px] font-medium text-emerald-600 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-                    Zero Quota Overages
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Migrate existing Base64 images directly to Vercel Public Blob CDN. Photos will be served globally at edge speed, shrinking your PostgreSQL database queries by 99.7% and keeping your Neon Free tier running forever.
-                </p>
-                <div className="pt-2 flex items-center gap-3 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={handleMigrateToBlob}
-                    disabled={isMigratingBlob}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-all disabled:opacity-50 shadow-sm"
-                  >
-                    {isMigratingBlob ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Migrating to Blob CDN...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                        <span>1-Click Migrate All Photos to Vercel Blob</span>
-                      </>
-                    )}
-                  </button>
-                  {migrationMessage && (
-                    <span className="text-xs font-medium text-foreground bg-background px-3 py-1.5 rounded-lg border border-border">
-                      {migrationMessage}
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
@@ -3106,14 +3496,15 @@ export default function AdminDashboardPage() {
                       key={item.id}
                       className="rounded-xl border border-border overflow-hidden bg-muted/20 flex flex-col justify-between group shadow-sm hover:shadow-md transition-all"
                     >
-                      <div className="relative aspect-[3/4] bg-muted overflow-hidden">
+                      <div className="relative aspect-[3/4] bg-stone-900 overflow-hidden">
                         <img
                           src={item.imageUrl}
                           alt={item.customerName || item.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          loading="lazy"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src = "/images/noomis-brand-card.png";
+                            (e.currentTarget as HTMLImageElement).src = "/images/about-model-necklace.jpg";
                           }}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                         <div className="absolute top-2 right-2 flex items-center gap-1">
                           <span className="text-[10px] bg-black/70 backdrop-blur px-2 py-0.5 rounded-full font-semibold text-white">
@@ -3201,23 +3592,25 @@ export default function AdminDashboardPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {instagramVideosList.map((video) => (
+                  {instagramVideosList.map((video, vIdx) => {
+                    const posterSrc =
+                      video.poster && !video.poster.includes("radiant finish") && !video.poster.startsWith("data:")
+                        ? video.poster
+                        : `/images/follow-house/panel-${(vIdx % 5) + 1}.jpg`;
+
+                    return (
                     <div
                       key={video.id}
                       className="rounded-xl border border-border overflow-hidden bg-muted/20 flex flex-col justify-between group shadow-sm hover:shadow-md transition-all"
                     >
-                      <div className="relative aspect-[9/16] bg-stone-950 overflow-hidden">
+                      <div className="relative aspect-[9/14] bg-stone-900 overflow-hidden">
                         <img
-                          src={
-                            video.poster && !video.poster.startsWith("data:image/webp")
-                              ? video.poster
-                              : "/images/noomis-brand-card.png"
-                          }
+                          src={posterSrc}
                           alt={video.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src = "/images/noomis-brand-card.png";
+                            (e.currentTarget as HTMLImageElement).src = `/images/follow-house/panel-${(vIdx % 5) + 1}.jpg`;
                           }}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/30 flex flex-col justify-between p-3 text-white">
                           <div className="flex items-center justify-end">
@@ -3232,7 +3625,7 @@ export default function AdminDashboardPage() {
 
                           <div>
                             <p className="text-xs font-bold line-clamp-1 text-white">{video.title}</p>
-                            <p className="text-[10px] text-white/80">{video.handle && !video.handle.toLowerCase().includes("alnaya") && !video.handle.toLowerCase().includes("gleam") && video.handle !== "@noomiscouture" && video.handle !== "@noomis.in" ? video.handle : "@houseofdaneen"}</p>
+                            <p className="text-[10px] text-white/80">{video.handle || "@alnaya.in"}</p>
                           </div>
                         </div>
                       </div>
@@ -3240,15 +3633,13 @@ export default function AdminDashboardPage() {
                       <div className="p-3 bg-card border-t border-border flex flex-col justify-between flex-1 gap-2">
                         {video.caption && (
                           <p className="text-[11px] text-muted-foreground line-clamp-2">
-                            {video.caption?.replace(/alnaya\.in/gi, "houseofdaneen").replace(/gleamnest/gi, "houseofdaneen").replace(/@noomiscouture/gi, "@houseofdaneen").replace(/@noomis\.in/gi, "@houseofdaneen").replace(/alnaya/gi, "House of Daneen")}
+                            {video.caption}
                           </p>
                         )}
 
                         <div className="pt-2 border-t border-border/60 flex items-center justify-between">
                           <a
-                            href={(video.instagramLink || video.videoUrl)?.includes("noomis.in") || (video.instagramLink || video.videoUrl)?.includes("noomiscouture") || (video.instagramLink || video.videoUrl)?.toLowerCase().includes("alnaya") || (video.instagramLink || video.videoUrl)?.toLowerCase().includes("gleam")
-                              ? "https://www.instagram.com/houseofdaneen?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"
-                              : (video.instagramLink || video.videoUrl)}
+                            href={video.instagramLink || video.videoUrl}
                             target="_blank"
                             rel="noreferrer"
                             className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
@@ -3268,7 +3659,8 @@ export default function AdminDashboardPage() {
                         </div>
                       </div>
                     </div>
-                  ))}
+                  );
+                })}
                 </div>
               )}
             </div>
@@ -3362,18 +3754,11 @@ export default function AdminDashboardPage() {
                     key={video.id}
                     className="rounded-xl border border-border overflow-hidden bg-muted/20 flex flex-col justify-between group shadow-sm"
                   >
-                    <div className="relative aspect-[9/16] bg-stone-950 overflow-hidden">
+                    <div className="relative aspect-[9/14] bg-black overflow-hidden">
                       <img
-                        src={
-                          video.poster && !video.poster.startsWith("data:image/webp")
-                            ? video.poster
-                            : "/images/noomis-brand-card.png"
-                        }
+                        src={video.poster}
                         alt={video.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/images/noomis-brand-card.png";
-                        }}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30 flex flex-col justify-between p-3 text-white">
                         <div />
@@ -3426,13 +3811,13 @@ export default function AdminDashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
               <div>
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#C2A265]" />
+                  <Sparkles className="w-4 h-4 text-[#C5A059]" />
                   <h3 className="text-base font-bold text-foreground">
-                    Store Categories & Collections ({categoriesList.length})
+                    Curated Collections Cards ({categoriesList.length})
                   </h3>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Manage all jewelry categories displayed on the Homepage and Product filters. Create new categories, upload high-res photos, or edit details.
+                  Manage the category cards displayed on the Homepage &quot;Shop by Category&quot; section. Upload high-res jewelry photos, change titles, or edit category details.
                 </p>
               </div>
 
@@ -3443,7 +3828,7 @@ export default function AdminDashboardPage() {
                   className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs flex items-center gap-1.5 shadow-sm hover:bg-primary/90 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add New Category</span>
+                  <span>Add Collection Card</span>
                 </button>
               </div>
             </div>
@@ -3460,45 +3845,21 @@ export default function AdminDashboardPage() {
                     <img
                       src={cat.image}
                       alt={cat.name}
+                      loading="lazy"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = "/images/about-model-necklace.jpg";
+                      }}
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
 
-                    {/* Order Index Badge & Quick Move Up/Down */}
-                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/80 backdrop-blur-md px-2 py-1 rounded-lg border border-white/20 text-white shadow-md z-10">
-                      <span className="text-[11px] font-bold text-amber-300">
-                        #{cat.order ?? index + 1}
-                      </span>
-                      <div className="flex items-center gap-0.5 ml-1 border-l border-white/25 pl-1">
-                        <button
-                          type="button"
-                          disabled={index === 0}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleMoveCategory(cat.id || cat.slug, "up");
-                          }}
-                          className="w-4 h-4 rounded flex items-center justify-center hover:bg-white/20 disabled:opacity-25 disabled:hover:bg-transparent text-[9px] transition-colors leading-none"
-                          title="Move category up (#1 comes first)"
-                        >
-                          ▲
-                        </button>
-                        <button
-                          type="button"
-                          disabled={index === sortedCategories.length - 1}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleMoveCategory(cat.id || cat.slug, "down");
-                          }}
-                          className="w-4 h-4 rounded flex items-center justify-center hover:bg-white/20 disabled:opacity-25 disabled:hover:bg-transparent text-[9px] transition-colors leading-none"
-                          title="Move category down"
-                        >
-                          ▼
-                        </button>
-                      </div>
+                    {/* Order Index Badge */}
+                    <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-sm text-[10px] font-semibold text-white/90 border border-white/10">
+                      Card #{cat.order ?? index + 1}
                     </div>
 
                     {/* Quick Direct Upload Overlay / Button */}
-                    <div className="absolute top-2.5 right-2.5 z-10">
+                    <div className="absolute top-2.5 right-2.5">
                       <label
                         htmlFor={`cat-img-upload-${cat.id}`}
                         className={`px-2.5 py-1.5 rounded-lg bg-black/70 hover:bg-black text-white text-[11px] font-medium backdrop-blur-sm border border-white/20 shadow-md cursor-pointer flex items-center gap-1.5 transition-all ${
@@ -3506,7 +3867,7 @@ export default function AdminDashboardPage() {
                         }`}
                         title="Upload a new photo for this collection card"
                       >
-                        <Camera className="w-3.5 h-3.5 text-[#C2A265]" />
+                        <Camera className="w-3.5 h-3.5 text-[#C5A059]" />
                         <span>Change Card Image</span>
                       </label>
                       <input
@@ -3526,7 +3887,7 @@ export default function AdminDashboardPage() {
                     {/* Uploading progress indicator */}
                     {updatingCatId === cat.id && (
                       <div className="absolute inset-0 bg-black/75 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center z-10">
-                        <Clock className="w-6 h-6 text-[#C2A265] animate-spin mb-2" />
+                        <Clock className="w-6 h-6 text-[#C5A059] animate-spin mb-2" />
                         <span className="text-xs font-bold text-white">Uploading &amp; Saving...</span>
                         <span className="text-[10px] text-white/70 mt-1">Updating cloud storage</span>
                       </div>
@@ -3534,14 +3895,14 @@ export default function AdminDashboardPage() {
 
                     {/* Text Preview Overlay matching storefront */}
                     <div className="absolute bottom-3 left-3 right-3 text-white pointer-events-none">
-                      <p className="text-[11px] uppercase tracking-widest text-[#DDD5C7] font-semibold drop-shadow">
+                      <p className="text-[10px] uppercase tracking-widest text-[#EADBBE] font-medium">
                         Collection
                       </p>
-                      <h4 className="text-base sm:text-lg font-bold leading-tight font-serif text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+                      <h4 className="text-sm font-bold leading-tight font-serif text-white drop-shadow">
                         {cat.name}
                       </h4>
                       {cat.description && (
-                        <p className="text-xs text-white/90 line-clamp-1 mt-0.5 drop-shadow">
+                        <p className="text-[10px] text-white/80 line-clamp-1 mt-0.5">
                           {cat.description}
                         </p>
                       )}
@@ -3650,13 +4011,13 @@ export default function AdminDashboardPage() {
 
               <div className="flex items-center gap-2.5 flex-wrap">
                 <a
-                  href="https://www.instagram.com/houseofdaneen?cplk=eDEwdmJhdDBzZ3Q1&utm_source=qr"
+                  href="https://www.instagram.com/alnaya.in?psln=cDNzY3liNjltb203"
                   target="_blank"
                   rel="noreferrer"
                   className="px-3 py-2 rounded-xl border border-border hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
                 >
                   <Instagram className="w-3.5 h-3.5 text-[#E1306C]" />
-                  <span>@houseofdaneen ↗</span>
+                  <span>@alnaya.in ↗</span>
                 </a>
                 <button
                   type="button"
@@ -3705,36 +4066,34 @@ export default function AdminDashboardPage() {
                       className="group relative rounded-xl border border-border/80 bg-background overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col"
                     >
                       {/* Reel Video Preview Container */}
-                      <div className="relative aspect-[9/16] w-full overflow-hidden bg-stone-950">
-                        {isDirectVideo ? (
-                          <video
-                            src={video.videoUrl}
-                            poster={
-                              video.poster && !video.poster.startsWith("data:image/webp")
-                                ? video.poster
-                                : "/images/noomis-brand-card.png"
-                            }
-                            autoPlay
-                            loop
-                            muted
-                            playsInline
-                            preload="metadata"
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                        ) : (
-                          <img
-                            src={
-                              video.poster && !video.poster.startsWith("data:image/webp")
-                                ? video.poster
-                                : "/images/noomis-brand-card.png"
-                            }
-                            alt={video.title}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = "/images/noomis-brand-card.png";
-                            }}
-                          />
-                        )}
+                      <div className="relative aspect-[9/15] w-full overflow-hidden bg-stone-900">
+                        {(() => {
+                          const posterSrc =
+                            video.poster && !video.poster.includes("radiant finish") && !video.poster.startsWith("data:")
+                              ? video.poster
+                              : `/images/follow-house/panel-${(index % 5) + 1}.jpg`;
+
+                          return (
+                            <div className="relative w-full h-full">
+                              <img
+                                src={posterSrc}
+                                alt={video.title}
+                                loading="lazy"
+                                onError={(e) => {
+                                  (e.currentTarget as HTMLImageElement).src = `/images/follow-house/panel-${(index % 5) + 1}.jpg`;
+                                }}
+                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                              {isDirectVideo && (
+                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                  <div className="w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm border border-white/30 text-white flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-[#7E22CE] transition-all">
+                                    <Play className="w-4 h-4 fill-white translate-x-0.5" />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/35 pointer-events-none" />
 
@@ -3783,7 +4142,7 @@ export default function AdminDashboardPage() {
                             }`}
                             title="Upload new cover image from your device"
                           >
-                            <Camera className="w-3.5 h-3.5 text-[#C2A265]" />
+                            <Camera className="w-3.5 h-3.5 text-[#C5A059]" />
                             <span>Change Cover</span>
                           </label>
                           <input
@@ -3812,14 +4171,14 @@ export default function AdminDashboardPage() {
                         {/* Bottom Text Details */}
                         <div className="absolute bottom-3 left-3 right-3 text-white pointer-events-none space-y-0.5">
                           <p className="text-[10px] text-[#F3DFB0] font-mono tracking-wider">
-                            {video.handle || "@houseofdaneen"}
+                            {video.handle ? video.handle.replace(/@?gleamnest\.in/gi, "@alnaya.in").replace(/gleamnest/gi, "alnaya") : "@alnaya.in"}
                           </p>
                           <h4 className="text-xs sm:text-sm font-bold leading-tight text-white drop-shadow line-clamp-1">
                             {video.title}
                           </h4>
                           {video.caption && (
                             <p className="text-[11px] text-white/80 line-clamp-1 font-light drop-shadow-sm">
-                              {video.caption}
+                              {video.caption.replace(/gleamnest/gi, "alnaya").replace(/304\s*(&|and)\s*306/gi, "radiant finish")}
                             </p>
                           )}
                         </div>
@@ -3832,7 +4191,7 @@ export default function AdminDashboardPage() {
                             {video.title}
                           </span>
                           <span className="text-[10px] text-muted-foreground font-mono block truncate">
-                            {video.handle || "@houseofdaneen"}
+                            {video.handle ? video.handle.replace(/@?gleamnest\.in/gi, "@alnaya.in").replace(/gleamnest/gi, "alnaya") : "@alnaya.in"}
                           </span>
                         </div>
 
@@ -3873,294 +4232,523 @@ export default function AdminDashboardPage() {
             )}
           </div>
         )}
+      </div>
 
-        {/* Tab: Signature Couture Curator */}
-        {activeTab === "signature" && (
-          <div className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
+        {/* Tab: Website Media & Storefront Images */}
+        {activeTab === "site-images" && (
+          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm space-y-8 font-glacial">
+            {/* Tab Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/70 pb-5">
               <div>
                 <div className="flex items-center gap-2">
-                  <Star className="w-4 h-4 fill-[#C2A265] text-[#C2A265]" />
-                  <h3 className="text-base font-bold text-foreground">
-                    Signature Couture Homepage Showcase ({signatureCoutureIds.length} pieces selected)
+                  <ImageIcon className="w-5 h-5 text-[#7E22CE]" />
+                  <h3 className="text-lg font-bold text-foreground font-editorial tracking-wide">
+                    Website Media &amp; Storefront Images
                   </h3>
                 </div>
+                <p className="text-xs text-muted-foreground mt-1 max-w-2xl leading-relaxed">
+                  Upload, customize, and replace all images across the website — including About Us, Desktop &amp; Mobile Hero banners, Founder Signature, and Brand Identity. Uploaded files save instantly to high-speed cloud CDN.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => refreshSiteImages(true)}
+                  className="px-3.5 py-2 rounded-xl border border-border hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveAllSiteImages}
+                  disabled={isSavingSiteImages}
+                  className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center gap-2 shadow-sm hover:bg-primary/90 transition-all disabled:opacity-50"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{isSavingSiteImages ? "Saving Changes..." : "Save All Images"}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Save Success Banner */}
+            {siteImagesSaveSuccess && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>Live website images have been updated and are now live across the storefront!</span>
+              </div>
+            )}
+
+            {/* SECTION 1: ABOUT US SECTION (Requested by User) */}
+            <div className="space-y-4">
+              <div className="border-b border-border/60 pb-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-[#7E22CE] uppercase tracking-wider">
+                    Storefront Section
+                  </span>
+                  <span className="text-muted-foreground">•</span>
+                  <h4 className="text-sm font-bold text-foreground">About Us Photography Spread</h4>
+                </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Curate the exact products highlighted on the homepage in the &quot;Signature Couture: Featured &amp; Best Sellers&quot; section. Reorder items using the arrows to adjust display priority (the first 6 appear on the 3&times;2 grid).
+                  These two images form the side-by-side photography showcase in the &quot;About Us&quot; section on the homepage.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* About Us Image 1 */}
+                <div className="bg-muted/20 border border-border/80 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">About Us Photo 1 (Left Showcase)</span>
+                      <button
+                        type="button"
+                        onClick={() => handleResetSiteImage("aboutImage1")}
+                        className="text-[11px] text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        Reset Default
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Primary jewelry close-up featured on the left of the 2-image spread.
+                    </p>
+                  </div>
+
+                  {/* Preview Box */}
+                  <div className="relative aspect-[4/5] max-h-[300px] w-full bg-stone-100 dark:bg-stone-900 rounded-xl overflow-hidden border border-border group mx-auto">
+                    <img
+                      src={localSiteImages.aboutImage1 || "/images/about-model-necklace.jpg"}
+                      alt="About Us 1 Preview"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    {uploadingImageKey === "aboutImage1" && (
+                      <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex flex-col items-center justify-center text-white text-xs font-semibold gap-2">
+                        <Upload className="w-5 h-5 animate-bounce" />
+                        <span>Uploading photo...</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Upload Controls */}
+                  <div className="space-y-2.5 pt-2">
+                    <label
+                      htmlFor="site-img-aboutImage1"
+                      className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-primary/90 transition-all shadow-xs"
+                    >
+                      <Camera className="w-4 h-4" />
+                      <span>Upload New Photo (Device)</span>
+                    </label>
+                    <input
+                      id="site-img-aboutImage1"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleSiteImageUpload("aboutImage1", file);
+                      }}
+                    />
+
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-muted-foreground">Or Direct Image URL:</span>
+                      <input
+                        type="text"
+                        value={localSiteImages.aboutImage1 || ""}
+                        onChange={(e) =>
+                          setLocalSiteImages((prev) => ({ ...prev, aboutImage1: e.target.value }))
+                        }
+                        placeholder="https://... or /images/..."
+                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card font-mono text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* About Us Image 2 */}
+                <div className="bg-muted/20 border border-border/80 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">About Us Photo 2 (Right Showcase)</span>
+                      <button
+                        type="button"
+                        onClick={() => handleResetSiteImage("aboutImage2")}
+                        className="text-[11px] text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        Reset Default
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Secondary styling close-up featured on the right of the 2-image spread.
+                    </p>
+                  </div>
+
+                  {/* Preview Box */}
+                  <div className="relative aspect-[4/5] max-h-[300px] w-full bg-stone-100 dark:bg-stone-900 rounded-xl overflow-hidden border border-border group mx-auto">
+                    <img
+                      src={localSiteImages.aboutImage2 || "/images/about-model-cuff.jpg"}
+                      alt="About Us 2 Preview"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    {uploadingImageKey === "aboutImage2" && (
+                      <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex flex-col items-center justify-center text-white text-xs font-semibold gap-2">
+                        <Upload className="w-5 h-5 animate-bounce" />
+                        <span>Uploading photo...</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Upload Controls */}
+                  <div className="space-y-2.5 pt-2">
+                    <label
+                      htmlFor="site-img-aboutImage2"
+                      className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-primary/90 transition-all shadow-xs"
+                    >
+                      <Camera className="w-4 h-4" />
+                      <span>Upload New Photo (Device)</span>
+                    </label>
+                    <input
+                      id="site-img-aboutImage2"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleSiteImageUpload("aboutImage2", file);
+                      }}
+                    />
+
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-muted-foreground">Or Direct Image URL:</span>
+                      <input
+                        type="text"
+                        value={localSiteImages.aboutImage2 || ""}
+                        onChange={(e) =>
+                          setLocalSiteImages((prev) => ({ ...prev, aboutImage2: e.target.value }))
+                        }
+                        placeholder="https://... or /images/..."
+                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-card font-mono text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 2: HERO SECTION MEDIA */}
+            <div className="space-y-4 pt-4 border-t border-border/60">
+              <div className="border-b border-border/60 pb-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-[#7E22CE] uppercase tracking-wider">
+                    Storefront Section
+                  </span>
+                  <span className="text-muted-foreground">•</span>
+                  <h4 className="text-sm font-bold text-foreground">Hero Section Media &amp; Watermarks</h4>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Desktop &amp; Mobile hero portraits of founder Aleena and the cursive background signature.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Desktop Hero Banner */}
+                <div className="bg-muted/20 border border-border/80 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">Desktop Hero Banner</span>
+                      <button
+                        type="button"
+                        onClick={() => handleResetSiteImage("heroDesktop")}
+                        className="text-[11px] text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Wide landscape photo shown on PC &amp; laptop displays.
+                    </p>
+                  </div>
+
+                  <div className="relative aspect-video max-h-[180px] w-full bg-stone-100 rounded-xl overflow-hidden border border-border">
+                    <img
+                      src={localSiteImages.heroDesktop || "/images/founder-aleena-saree-hero.jpg"}
+                      alt="Desktop Hero Preview"
+                      className="w-full h-full object-cover object-right"
+                    />
+                    {uploadingImageKey === "heroDesktop" && (
+                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-xs font-semibold">
+                        Uploading...
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="site-img-heroDesktop"
+                      className="w-full py-2 px-3 rounded-xl bg-card border border-border hover:bg-muted text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer text-foreground"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Change Desktop Photo</span>
+                    </label>
+                    <input
+                      id="site-img-heroDesktop"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleSiteImageUpload("heroDesktop", file);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Mobile Hero Portrait */}
+                <div className="bg-muted/20 border border-border/80 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">Mobile Hero Portrait</span>
+                      <button
+                        type="button"
+                        onClick={() => handleResetSiteImage("heroMobile")}
+                        className="text-[11px] text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Vertical portrait shown on smartphones (portrait orientation).
+                    </p>
+                  </div>
+
+                  <div className="relative aspect-[9/13] max-h-[180px] w-full bg-stone-100 rounded-xl overflow-hidden border border-border mx-auto">
+                    <img
+                      src={localSiteImages.heroMobile || "/images/founder-aleena-mobile.jpg"}
+                      alt="Mobile Hero Preview"
+                      className="w-full h-full object-cover object-top"
+                    />
+                    {uploadingImageKey === "heroMobile" && (
+                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-xs font-semibold">
+                        Uploading...
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="site-img-heroMobile"
+                      className="w-full py-2 px-3 rounded-xl bg-card border border-border hover:bg-muted text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer text-foreground"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Change Mobile Photo</span>
+                    </label>
+                    <input
+                      id="site-img-heroMobile"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleSiteImageUpload("heroMobile", file);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Founder Signature Calligraphy */}
+                <div className="bg-muted/20 border border-border/80 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">Founder Calligraphy Signature</span>
+                      <button
+                        type="button"
+                        onClick={() => handleResetSiteImage("heroSignature")}
+                        className="text-[11px] text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Transparent PNG signature displayed behind the hero story text.
+                    </p>
+                  </div>
+
+                  <div className="relative aspect-video max-h-[180px] w-full bg-[#FAF7F2] rounded-xl p-4 flex items-center justify-center border border-border">
+                    <img
+                      src={localSiteImages.heroSignature || "/images/aleena-signature-dark.png"}
+                      alt="Signature Preview"
+                      className="max-h-16 w-auto object-contain"
+                    />
+                    {uploadingImageKey === "heroSignature" && (
+                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-xs font-semibold">
+                        Uploading...
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="site-img-heroSignature"
+                      className="w-full py-2 px-3 rounded-xl bg-card border border-border hover:bg-muted text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer text-foreground"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload Signature PNG</span>
+                    </label>
+                    <input
+                      id="site-img-heroSignature"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleSiteImageUpload("heroSignature", file);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 3: BRAND IDENTITY & POLICIES */}
+            <div className="space-y-4 pt-4 border-t border-border/60">
+              <div className="border-b border-border/60 pb-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-[#7E22CE] uppercase tracking-wider">
+                    Storefront Section
+                  </span>
+                  <span className="text-muted-foreground">•</span>
+                  <h4 className="text-sm font-bold text-foreground">Brand Logo &amp; Sizing Guides</h4>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Brand emblem in the navigation bar, and policy graphics shown in modals.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Brand Logo */}
+                <div className="bg-muted/20 border border-border/80 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">Brand Logo Emblem</span>
+                      <button
+                        type="button"
+                        onClick={() => handleResetSiteImage("brandLogo")}
+                        className="text-[11px] text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Circular emblem displayed in header, footer, and navigation.
+                    </p>
+                  </div>
+
+                  <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-primary/30 mx-auto bg-card shadow-sm flex items-center justify-center p-1">
+                    <img
+                      src={localSiteImages.brandLogo || "/alnaya-logo.png"}
+                      alt="Brand Logo"
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="site-img-brandLogo"
+                      className="w-full py-2 px-3 rounded-xl bg-card border border-border hover:bg-muted text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer text-foreground"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload New Logo</span>
+                    </label>
+                    <input
+                      id="site-img-brandLogo"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleSiteImageUpload("brandLogo", file);
+                      }}
+                    />
+                  </div>
+                </div>
+
+
+
+                {/* Return Policy Visual */}
+                <div className="bg-muted/20 border border-border/80 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">Return &amp; Refund Graphic</span>
+                      <button
+                        type="button"
+                        onClick={() => handleResetSiteImage("returnPolicyImage")}
+                        className="text-[11px] text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Guarantee and transparency graphic in policies modal.
+                    </p>
+                  </div>
+
+                  <div className="relative aspect-video max-h-[140px] w-full bg-stone-100 rounded-xl overflow-hidden border border-border">
+                    <img
+                      src={localSiteImages.returnPolicyImage || "/images/return-refund-policy.jpg"}
+                      alt="Return Policy Preview"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="site-img-returnPolicyImage"
+                      className="w-full py-2 px-3 rounded-xl bg-card border border-border hover:bg-muted text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer text-foreground"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload Policy Graphic</span>
+                    </label>
+                    <input
+                      id="site-img-returnPolicyImage"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleSiteImageUpload("returnPolicyImage", file);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Links to other Media Tabs */}
+            <div className="p-4 rounded-xl bg-[#FAF5FF] dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-bold text-[#7E22CE] block">Looking for other media sections?</span>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Category card photos can be customized in Curated Collections, and Instagram videos in Follow The House.
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#C2A265]/15 text-[#8F7234] border border-[#C2A265]/40">
-                  {signatureCoutureIds.length >= 6
-                    ? `✓ ${signatureCoutureIds.length} / 6 slots filled`
-                    : `${signatureCoutureIds.length} / 6 slots selected (${6 - signatureCoutureIds.length} backfilled)`}
-                </span>
-              </div>
-            </div>
-
-            {/* Currently Selected Products (Order matters) */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Active Showcase Queue (In Homepage Display Order)
-                </h4>
-                {signatureCoutureIds.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (confirm("Clear all selected items from Signature Couture?")) {
-                        setIsUpdatingSignature(true);
-                        await setSignatureCoutureIds([]);
-                        setIsUpdatingSignature(false);
-                      }
-                    }}
-                    className="text-[11px] text-destructive hover:underline font-semibold"
-                  >
-                    Clear Showcase
-                  </button>
-                )}
-              </div>
-
-              {signatureCoutureIds.length === 0 ? (
-                <div className="py-12 text-center space-y-2 bg-muted/10 rounded-2xl border border-dashed border-border p-6">
-                  <Star className="w-8 h-8 text-[#C2A265] mx-auto opacity-40" />
-                  <p className="text-xs font-bold text-foreground">No specific pieces selected yet</p>
-                  <p className="text-[11px] text-muted-foreground max-w-md mx-auto">
-                    The homepage is currently displaying top-ranked Featured &amp; Best Seller items by default. Choose pieces from the catalog below or toggle &quot;+ Signature&quot; in the Inventory tab to handpick your showcase!
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {signatureCoutureIds.map((id, index) => {
-                    const prod = products.find((p) => p.id === id || p.slug === id);
-                    if (!prod) {
-                      return (
-                        <div
-                          key={id}
-                          className="p-3 rounded-xl border border-border bg-muted/20 flex items-center justify-between text-xs text-muted-foreground"
-                        >
-                          <span className="font-mono text-[11px]">Unknown item ({id})</span>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              setIsUpdatingSignature(true);
-                              await setSignatureCoutureIds(signatureCoutureIds.filter((x) => x !== id));
-                              setIsUpdatingSignature(false);
-                            }}
-                            className="text-destructive font-bold text-xs"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <div
-                        key={prod.id}
-                        className={`p-3.5 rounded-xl border flex flex-col justify-between transition-all bg-card shadow-xs ${
-                          index < 6
-                            ? "border-[#C2A265]/60 ring-1 ring-[#C2A265]/20"
-                            : "border-border opacity-75"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="relative shrink-0">
-                            <img
-                              src={prod.images?.[0] || "/images/noomis-brand-card.png"}
-                              alt=""
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = "/images/noomis-brand-card.png";
-                              }}
-                              className="w-14 h-16 object-cover rounded-lg border border-border bg-stone-100"
-                            />
-                            <span
-                              className={`absolute -top-1.5 -left-1.5 text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-xs ${
-                                index < 6
-                                  ? "bg-[#C2A265] text-white"
-                                  : "bg-muted-foreground text-white"
-                              }`}
-                            >
-                              #{index + 1}
-                            </span>
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            <span className="text-[10px] uppercase font-bold text-[#8F7234] block">
-                              {index < 6 ? `Slot ${index + 1} (Homepage Grid)` : `Backfill Queue #${index + 1}`}
-                            </span>
-                            <h5 className="text-xs font-bold text-foreground truncate mt-0.5">
-                              {prod.title}
-                            </h5>
-                            <p className="text-[11px] text-muted-foreground capitalize">
-                              {prod.category} &bull; {formatPrice(prod.salePrice || prod.price, "INR")}
-                            </p>
-                            <span
-                              className={`inline-block mt-1 text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                                prod.stockCount > 0 ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
-                              }`}
-                            >
-                              {prod.stockCount > 0 ? `${prod.stockCount} in stock` : "Sold Out"}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Controls: Reorder Up / Down & Remove */}
-                        <div className="flex items-center justify-between gap-1 pt-3 mt-3 border-t border-border/60">
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              disabled={index === 0 || isUpdatingSignature}
-                              onClick={async () => {
-                                if (index === 0) return;
-                                const updated = [...signatureCoutureIds];
-                                const [moved] = updated.splice(index, 1);
-                                updated.splice(index - 1, 0, moved);
-                                setIsUpdatingSignature(true);
-                                await setSignatureCoutureIds(updated);
-                                setIsUpdatingSignature(false);
-                              }}
-                              title="Move forward in showcase"
-                              className="p-1 rounded bg-muted/60 hover:bg-muted text-foreground border border-border disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                            >
-                              <ArrowUp className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={index === signatureCoutureIds.length - 1 || isUpdatingSignature}
-                              onClick={async () => {
-                                if (index === signatureCoutureIds.length - 1) return;
-                                const updated = [...signatureCoutureIds];
-                                const [moved] = updated.splice(index, 1);
-                                updated.splice(index + 1, 0, moved);
-                                setIsUpdatingSignature(true);
-                                await setSignatureCoutureIds(updated);
-                                setIsUpdatingSignature(false);
-                              }}
-                              title="Move backward in showcase"
-                              className="p-1 rounded bg-muted/60 hover:bg-muted text-foreground border border-border disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                            >
-                              <ArrowDown className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={isUpdatingSignature}
-                            onClick={async () => {
-                              setIsUpdatingSignature(true);
-                              await setSignatureCoutureIds(signatureCoutureIds.filter((x) => x !== prod.id));
-                              setIsUpdatingSignature(false);
-                            }}
-                            className="px-2 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/10 rounded border border-transparent hover:border-destructive/30 transition-colors"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Quick Add from Catalog Section */}
-            <div className="pt-6 border-t border-border/80 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Add Items from Live Catalog
-                  </h4>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Click &quot;+ Add to Showcase&quot; to append any piece to your homepage Signature Couture section.
-                  </p>
-                </div>
-
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    type="text"
-                    placeholder="Search catalog to add..."
-                    value={signatureSearchQuery}
-                    onChange={(e) => setSignatureSearchQuery(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-muted/40 border border-border focus:ring-1 focus:ring-primary outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[460px] overflow-y-auto p-1">
-                {products
-                  .filter(
-                    (p) =>
-                      p.title.toLowerCase().includes(signatureSearchQuery.toLowerCase()) ||
-                      p.category.toLowerCase().includes(signatureSearchQuery.toLowerCase())
-                  )
-                  .map((product) => {
-                    const isSelected = signatureCoutureIds.includes(product.id);
-                    return (
-                      <div
-                        key={product.id}
-                        className={`p-2.5 rounded-xl border flex items-center gap-2.5 transition-all ${
-                          isSelected
-                            ? "bg-[#C2A265]/10 border-[#C2A265]/50"
-                            : "bg-card border-border hover:border-border/80"
-                        }`}
-                      >
-                        <img
-                          src={product.images?.[0] || "/images/noomis-brand-card.png"}
-                          alt=""
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = "/images/noomis-brand-card.png";
-                          }}
-                          className="w-10 h-12 object-cover rounded-md border border-border bg-stone-100 shrink-0"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <h6 className="text-xs font-bold text-foreground truncate">{product.title}</h6>
-                          <span className="text-[10px] text-muted-foreground capitalize block truncate">
-                            {product.category} &bull; {formatPrice(product.salePrice || product.price, "INR")}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={isUpdatingSignature}
-                            onClick={async () => {
-                              setIsUpdatingSignature(true);
-                              if (isSelected) {
-                                await setSignatureCoutureIds(
-                                  signatureCoutureIds.filter((x) => x !== product.id)
-                                );
-                              } else {
-                                await setSignatureCoutureIds([...signatureCoutureIds, product.id]);
-                              }
-                              setIsUpdatingSignature(false);
-                            }}
-                            className={`mt-1.5 px-2 py-0.5 rounded text-[10px] font-bold border transition-colors flex items-center gap-1 ${
-                              isSelected
-                                ? "bg-[#C2A265] text-white border-[#C2A265] hover:bg-[#C2A265]/90"
-                                : "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20"
-                            }`}
-                          >
-                            {isSelected ? (
-                              <>
-                                <Check className="w-2.5 h-2.5" />
-                                <span>In Showcase</span>
-                              </>
-                            ) : (
-                              <>
-                                <Plus className="w-2.5 h-2.5" />
-                                <span>+ Add to Showcase</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("collections")}
+                  className="px-3 py-1.5 rounded-lg bg-white dark:bg-stone-900 border border-purple-200 text-xs font-semibold text-[#7E22CE] hover:bg-purple-50 transition-colors"
+                >
+                  Category Cards →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("reels")}
+                  className="px-3 py-1.5 rounded-lg bg-white dark:bg-stone-900 border border-purple-200 text-xs font-semibold text-[#7E22CE] hover:bg-purple-50 transition-colors"
+                >
+                  Instagram Reels →
+                </button>
               </div>
             </div>
           </div>
         )}
-      </div>
 
       {/* Product Add / Edit Modal */}
       {isModalOpen && (
@@ -4244,7 +4832,6 @@ export default function AdminDashboardPage() {
                       const isBangle = isBangleCategory(newCat);
                       let newSizes = formState.selectedSizes;
                       const newSizeStock = { ...formState.sizeStock };
-
                       if (isRing && !formState.selectedSizes.some((s) => RING_SPECIFIC_SIZES.includes(s))) {
                         newSizes = [...RING_SPECIFIC_SIZES];
                         RING_SPECIFIC_SIZES.forEach((s) => {
@@ -4256,7 +4843,6 @@ export default function AdminDashboardPage() {
                           if (newSizeStock[s] === undefined) newSizeStock[s] = 1;
                         });
                       }
-
                       setFormState({
                         ...formState,
                         category: newCat,
@@ -4271,13 +4857,18 @@ export default function AdminDashboardPage() {
                         {c.name}
                       </option>
                     ))}
+                    {!sortedCategories.some((c) => c.slug === formState.category) && formState.category && (
+                      <option value={formState.category}>
+                        {formState.category.charAt(0).toUpperCase() + formState.category.slice(1).replace(/-/g, " ")}
+                      </option>
+                    )}
                   </select>
                 </div>
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold text-foreground">Inventory Units in Stock *</label>
-                    {isSizableCategory(formState.category) &&
+                    {(formState.category === "rings" || formState.category === "bangles-kada") &&
                       formState.sizingType === "sizes" && (
                         <span className="text-[10px] text-primary font-bold">
                           Sum of size units
@@ -4288,20 +4879,20 @@ export default function AdminDashboardPage() {
                     type="number"
                     required
                     readOnly={
-                      isSizableCategory(formState.category) &&
+                      (formState.category === "rings" || formState.category === "bangles-kada") &&
                       formState.sizingType === "sizes"
                     }
                     value={
-                      isSizableCategory(formState.category) &&
+                      (formState.category === "rings" || formState.category === "bangles-kada") &&
                       formState.sizingType === "sizes"
-                        ? (isRingCategory(formState.category) ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES)
+                        ? (formState.category === "rings" ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES)
                             .filter((s) => formState.selectedSizes.includes(s))
                             .reduce((sum, s) => sum + Math.max(0, formState.sizeStock[s] ?? 0), 0)
                         : formState.stockCount
                     }
                     onChange={(e) => setFormState({ ...formState, stockCount: e.target.value })}
                     className={`w-full px-3 py-2 text-xs rounded-lg border outline-none ${
-                      isSizableCategory(formState.category) &&
+                      (formState.category === "rings" || formState.category === "bangles-kada") &&
                       formState.sizingType === "sizes"
                         ? "bg-muted/40 border-border text-foreground font-bold cursor-not-allowed"
                         : "bg-background border-border focus:ring-1 focus:ring-primary"
@@ -4311,12 +4902,12 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Sizing Option Configuration for Rings & Bangles */}
-              {isSizableCategory(formState.category) && (
+              {(formState.category === "rings" || formState.category === "bangles-kada") && (
                 <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 space-y-3">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-primary" />
-                      <span>{isRingCategory(formState.category) ? "Ring Sizing Setup" : "Bangle / Kada Sizing Setup"}</span>
+                      <span>{formState.category === "rings" ? "Ring Sizing Setup" : "Bangle / Kada Sizing Setup"}</span>
                     </label>
                     <span className="text-[10px] text-muted-foreground font-medium">Customer Selection Mode</span>
                   </div>
@@ -4342,7 +4933,7 @@ export default function AdminDashboardPage() {
                         )}
                       </div>
                       <p className="text-[11px] text-muted-foreground mt-1 leading-snug">
-                        {isRingCategory(formState.category)
+                        {formState.category === "rings"
                           ? "One-size adjustable comfort band. No size dropdown shown to buyers."
                           : "One-size open flex-cuff. No size dropdown shown to buyers."}
                       </p>
@@ -4364,9 +4955,9 @@ export default function AdminDashboardPage() {
                         )}
                       </div>
                       <p className="text-[11px] text-muted-foreground mt-1 leading-snug">
-                        {isRingCategory(formState.category)
-                          ? "Manage inventory per ring size (Sizes 6, 7, 8, 9). Set 0 for out of stock sizes."
-                          : "Manage inventory per bangle size (Sizes 2.2, 2.6, 2.8). Set 0 for out of stock sizes."}
+                        {formState.category === "rings"
+                          ? "Manage inventory per ring size (Sizes 10–20). Set 0 for out of stock sizes."
+                          : "Manage inventory per bangle size (Sizes 2-2 to 2-10). Set 0 for out of stock sizes."}
                       </p>
                     </button>
                   </div>
@@ -4387,7 +4978,7 @@ export default function AdminDashboardPage() {
                         <div className="flex items-center gap-2">
                           <span className="text-[11px] font-semibold text-muted-foreground">Total:</span>
                           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                            {(isRingCategory(formState.category) ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES)
+                            {(formState.category === "rings" ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES)
                               .filter((s) => formState.selectedSizes.includes(s))
                               .reduce((sum, s) => sum + Math.max(0, formState.sizeStock[s] ?? 0), 0)}{" "}
                             Units
@@ -4400,7 +4991,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            const allSizes = isRingCategory(formState.category) ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES;
+                            const allSizes = formState.category === "rings" ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES;
                             setFormState((prev) => ({ ...prev, selectedSizes: [...allSizes] }));
                           }}
                           className="text-primary hover:underline font-semibold"
@@ -4411,7 +5002,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            const allSizes = isRingCategory(formState.category) ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES;
+                            const allSizes = formState.category === "rings" ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES;
                             const updatedStock = { ...formState.sizeStock };
                             allSizes.forEach((s) => {
                               if ((updatedStock[s] ?? 0) <= 0) updatedStock[s] = 1;
@@ -4430,7 +5021,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            const allSizes = isRingCategory(formState.category) ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES;
+                            const allSizes = formState.category === "rings" ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES;
                             const updatedStock = { ...formState.sizeStock };
                             allSizes.forEach((s) => {
                               updatedStock[s] = 0;
@@ -4448,7 +5039,7 @@ export default function AdminDashboardPage() {
 
                       {/* Size List */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                        {(isRingCategory(formState.category) ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES).map((sizeName) => {
+                        {(formState.category === "rings" ? RING_SPECIFIC_SIZES : BANGLE_SPECIFIC_SIZES).map((sizeName) => {
                           const isEnabled = formState.selectedSizes.includes(sizeName);
                           const count = formState.sizeStock[sizeName] ?? 0;
                           const isSizeOut = count <= 0;
@@ -4571,31 +5162,35 @@ export default function AdminDashboardPage() {
                 </div>
               )}
 
-              {/* Product Pricing (India ₹ INR Only) */}
+              {/* Product Pricing (₹ INR) */}
               <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-3">
-                <div className="flex items-center justify-between border-b border-border/60 pb-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                    <span>🇮🇳</span>
-                    <span>Pricing (India ₹ INR)</span>
-                  </div>
-                  <span className="text-[10px] text-muted-foreground font-medium">Pan-India Domestic Catalog</span>
+                <div className="border-b border-border/60 pb-2">
+                  <h4 className="text-xs font-bold text-foreground">Product Pricing</h4>
+                  <p className="text-[10px] text-muted-foreground">Set the retail price and optional sale price in INR (₹)</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-muted-foreground">Retail Price (₹) *</label>
+                    <label className="text-[11px] font-medium text-muted-foreground">Price (₹) *</label>
                     <input
                       type="number"
                       step="1"
                       required
                       placeholder="899"
                       value={formState.price}
-                      onChange={(e) => setFormState({ ...formState, price: e.target.value })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFormState((prev) => ({
+                          ...prev,
+                          price: val,
+                          priceQatar: prev.priceQatar ? prev.priceQatar : val ? Math.max(10, Math.round(parseFloat(val) / 20)).toString() : "",
+                        }));
+                      }}
                       className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-muted-foreground">Sale / Discounted Price (₹ Optional)</label>
+                    <label className="text-[11px] font-medium text-muted-foreground">Sale Price (₹ Optional)</label>
                     <input
                       type="number"
                       step="1"
@@ -4608,402 +5203,125 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Multi-Photo Gallery & Management (Auto-compressed for low bandwidth) */}
-              <div className="space-y-3 border border-border p-4 rounded-xl bg-muted/20">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-border/60 pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4 text-primary" />
-                    <span className="text-xs font-bold text-foreground">
-                      Product Photos Gallery ({formState.images.length} {formState.images.length === 1 ? "photo" : "photos"})
-                    </span>
-                  </div>
-                  <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    ⚡ Auto-Compressed (Low Data)
-                  </span>
+              {/* Product Photos (Multiple Upload from Device or Web URLs) */}
+              <div className="space-y-3 border border-border p-3.5 rounded-xl bg-muted/20">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-primary" />
+                    <span>Product Photos ({formState.images.length}) *</span>
+                  </label>
+                  <span className="text-[11px] text-muted-foreground">Select multiple photos or add URLs</span>
                 </div>
 
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  Upload multiple product photos. The <strong>first photo is the Cover Photo</strong> seen on the store catalog. All uploads are automatically compressed to fast web format to conserve customer bandwidth.
-                </p>
-
                 {isUploading && (
-                  <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-medium flex items-center gap-2 animate-pulse">
-                    <Clock className="w-4 h-4 animate-spin shrink-0" />
-                    <span>{uploadProgressText || "Compressing and uploading photos..."}</span>
+                  <div className="p-2.5 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-medium flex items-center gap-2 animate-pulse">
+                    <Clock className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    <span>{uploadProgressText || "Optimizing and uploading photos..."}</span>
                   </div>
                 )}
 
-                {/* Upload Buttons: Multiple device selection or URL */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* File picker for MULTIPLE files */}
+                <div>
                   <label
-                    htmlFor="admin-multi-file-upload"
-                    className={`px-3 py-2.5 rounded-lg border border-dashed border-primary/50 hover:border-primary bg-background hover:bg-primary/5 cursor-pointer flex items-center justify-center gap-2 text-xs font-semibold text-primary transition-all shadow-xs ${
+                    htmlFor="admin-file-upload"
+                    className={`w-full px-3 py-3 rounded-lg border-2 border-dashed border-border hover:border-primary bg-background hover:bg-muted/40 cursor-pointer flex items-center justify-center gap-2 text-xs font-bold text-foreground transition-all shadow-sm ${
                       isUploading ? "opacity-50 pointer-events-none" : ""
                     }`}
                   >
-                    <Upload className="w-4 h-4" />
-                    <span>+ Upload Multiple Photos</span>
+                    <Upload className="w-4 h-4 text-primary" />
+                    <span>Choose Photos from Device (Select Multiple)</span>
                   </label>
                   <input
-                    id="admin-multi-file-upload"
+                    id="admin-file-upload"
                     type="file"
-                    multiple
                     accept="image/*"
-                    onChange={handleMultipleImageUpload}
+                    multiple
+                    onChange={handleImageFileUpload}
                     className="hidden"
                   />
+                </div>
 
-                  {/* Add URL form */}
-                  <div className="flex gap-1.5">
+                {/* Paste public image URL */}
+                <div className="space-y-1">
+                  <label className="text-[11px] text-muted-foreground">Or add Image URL directly:</label>
+                  <div className="flex items-center gap-2">
                     <input
                       type="url"
-                      placeholder="Paste Image URL..."
-                      value={newImageUrlInput}
-                      onChange={(e) => setNewImageUrlInput(e.target.value)}
+                      placeholder="https://... image link"
+                      value={formState.newImageUrlInput || ""}
+                      onChange={(e) => setFormState({ ...formState, newImageUrlInput: e.target.value })}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
-                          handleAddImageUrlInput();
+                          handleAddImageUrl();
                         }
                       }}
-                      className="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none font-mono"
+                      className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none font-mono"
                     />
                     <button
                       type="button"
-                      onClick={handleAddImageUrlInput}
-                      disabled={!newImageUrlInput.trim()}
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-foreground text-background hover:bg-foreground/85 transition-colors disabled:opacity-40 shrink-0"
+                      onClick={handleAddImageUrl}
+                      className="px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-semibold hover:bg-muted border border-border"
                     >
-                      + Add
+                      Add URL
                     </button>
                   </div>
                 </div>
 
-                {/* Photo Grid & Reorder Controls */}
-                {formState.images.length > 0 ? (
-                  <div className="space-y-2 pt-1">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {/* Gallery Grid Preview */}
+                {formState.images && formState.images.length > 0 && (
+                  <div className="space-y-2 pt-2 border-t border-border/80">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                      <span>Uploaded Photos ({formState.images.length})</span>
+                      <span>The 1st photo is used as main catalog cover</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       {formState.images.map((imgUrl, idx) => (
                         <div
-                          key={`img-${idx}`}
-                          className={`relative rounded-xl border overflow-hidden bg-card shadow-xs group flex flex-col ${
-                            idx === 0 ? "border-amber-500/80 ring-2 ring-amber-500/30" : "border-border"
+                          key={idx}
+                          className={`relative group rounded-xl overflow-hidden border-2 bg-card p-1 aspect-square flex flex-col items-center justify-center ${
+                            idx === 0 ? "border-primary shadow-sm" : "border-border/80"
                           }`}
                         >
-                          {/* Image preview */}
-                          <div className="relative aspect-square w-full bg-stone-100 dark:bg-stone-900/40 p-1 flex items-center justify-center overflow-hidden">
-                            <img
-                              src={imgUrl}
-                              alt={`Product image ${idx + 1}`}
-                              className="w-full h-full object-cover rounded-lg"
-                            />
-                            {/* Badges */}
-                            <div className="absolute top-1.5 left-1.5 flex flex-col gap-1">
-                              {idx === 0 ? (
-                                <span className="bg-amber-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs uppercase tracking-wider">
-                                  ★ Cover
-                                </span>
-                              ) : (
-                                <span className="bg-black/60 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded backdrop-blur-xs">
-                                  #{idx + 1}
-                                </span>
-                              )}
-                            </div>
+                          <img
+                            src={imgUrl}
+                            alt={`Product photo ${idx + 1}`}
+                            className="w-full h-full object-contain rounded-lg"
+                          />
 
-                            {/* Remove button */}
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveImage(idx)}
-                              title="Delete photo"
-                              className="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/70 hover:bg-red-600 text-white transition-colors shadow-xs"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
+                          {/* Badge for cover photo */}
+                          {idx === 0 && (
+                            <span className="absolute top-1.5 left-1.5 text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary text-primary-foreground shadow">
+                              Cover
+                            </span>
+                          )}
 
-                          {/* Card Footer: Set as Cover & Reorder */}
-                          <div className="p-1.5 bg-muted/40 border-t border-border flex items-center justify-between text-[10px]">
-                            {idx !== 0 ? (
+                          {/* Actions overlay */}
+                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 p-1 rounded-lg">
+                            {idx !== 0 && (
                               <button
                                 type="button"
                                 onClick={() => handleSetCoverImage(idx)}
-                                className="text-primary hover:underline font-bold"
+                                className="text-[10px] font-bold text-white bg-primary/90 hover:bg-primary px-2 py-0.5 rounded shadow"
                               >
                                 Set Cover
                               </button>
-                            ) : (
-                              <span className="text-amber-700 font-bold">Primary</span>
                             )}
-
-                            {/* Reordering buttons */}
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                disabled={idx === 0}
-                                onClick={() => handleMoveImage(idx, idx - 1)}
-                                title="Move left"
-                                className="px-1.5 py-0.5 rounded bg-background border border-border hover:bg-muted text-foreground disabled:opacity-30 disabled:pointer-events-none font-bold text-[11px]"
-                              >
-                                ←
-                              </button>
-                              <button
-                                type="button"
-                                disabled={idx === formState.images.length - 1}
-                                onClick={() => handleMoveImage(idx, idx + 1)}
-                                title="Move right"
-                                className="px-1.5 py-0.5 rounded bg-background border border-border hover:bg-muted text-foreground disabled:opacity-30 disabled:pointer-events-none font-bold text-[11px]"
-                              >
-                                →
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveImage(idx)}
+                              className="text-[10px] font-bold text-rose-300 hover:text-white bg-rose-900/80 hover:bg-rose-700 px-2 py-0.5 rounded flex items-center gap-1 shadow"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Remove</span>
+                            </button>
                           </div>
                         </div>
                       ))}
                     </div>
                   </div>
-                ) : (
-                  <div className="py-6 border border-dashed border-border/80 rounded-xl bg-background/60 text-center space-y-1">
-                    <p className="text-xs text-muted-foreground font-medium">No photos uploaded for this piece yet.</p>
-                    <p className="text-[11px] text-muted-foreground/75">
-                      Upload from phone/desktop or paste an image URL to populate the gallery.
-                    </p>
-                  </div>
                 )}
-              </div>
-
-              {/* Color & Finish Options */}
-              <div className="space-y-3 border border-border p-4 rounded-xl bg-muted/20">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-border/60 pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <Palette className="w-4 h-4 text-primary" />
-                    <span className="text-xs font-bold text-foreground">
-                      Color / Finish Choices ({formState.selectedColors.length} configured)
-                    </span>
-                  </div>
-                  <span className="text-[10px] text-muted-foreground font-medium">
-                    Customers switch colors directly on product page
-                  </span>
-                </div>
-
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  Choose available color or finish options for this piece (e.g. Gold, Silver, Rose Gold). Customers can switch colors seamlessly on the product page and choose their preferred color.
-                </p>
-
-                {/* Popular Jewelry Colors Quick-Add Chips */}
-                <div className="space-y-1.5">
-                  <span className="text-[11px] font-semibold text-foreground">Popular Jewelry Colors:</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      "Gold",
-                      "Silver",
-                      "Rose Gold",
-                      "White",
-                      "Black",
-                      "Red",
-                      "Emerald Green",
-                      "Blue",
-                      "Pink",
-                      "Two-Tone",
-                    ].map((cName) => {
-                      const swatch = getColorSwatch(cName);
-                      const isSelected = formState.selectedColors.includes(cName);
-                      return (
-                        <button
-                          key={cName}
-                          type="button"
-                          onClick={() => {
-                            setFormState((prev) => {
-                              const exists = prev.selectedColors.includes(cName);
-                              const updatedColors = exists
-                                ? prev.selectedColors.filter((c) => c !== cName)
-                                : [...prev.selectedColors, cName];
-                              const updatedColorImages = { ...prev.colorImages };
-                              if (exists) {
-                                delete updatedColorImages[cName];
-                              }
-                              return {
-                                ...prev,
-                                selectedColors: updatedColors,
-                                colorImages: updatedColorImages,
-                              };
-                            });
-                          }}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
-                            isSelected
-                              ? "bg-primary text-primary-foreground border-primary shadow-xs ring-1 ring-primary/40"
-                              : "bg-background text-foreground border-border hover:bg-muted/60"
-                          }`}
-                        >
-                          <span
-                            className="w-3 h-3 rounded-full border border-black/20 shrink-0"
-                            style={{ background: swatch.cssBackground }}
-                          />
-                          <span>{cName}</span>
-                          {isSelected && <Check className="w-3 h-3 ml-0.5" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Custom Color Input */}
-                <div className="flex gap-2 items-center pt-1">
-                  <input
-                    type="text"
-                    placeholder="Add custom color (e.g. Lavender, Turquoise)..."
-                    value={customColorInput}
-                    onChange={(e) => setCustomColorInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        const trimmed = customColorInput.trim();
-                        if (trimmed && !formState.selectedColors.includes(trimmed)) {
-                          setFormState((prev) => ({
-                            ...prev,
-                            selectedColors: [...prev.selectedColors, trimmed],
-                          }));
-                          setCustomColorInput("");
-                        }
-                      }
-                    }}
-                    className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const trimmed = customColorInput.trim();
-                      if (trimmed && !formState.selectedColors.includes(trimmed)) {
-                        setFormState((prev) => ({
-                          ...prev,
-                          selectedColors: [...prev.selectedColors, trimmed],
-                        }));
-                        setCustomColorInput("");
-                      }
-                    }}
-                    disabled={!customColorInput.trim()}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-foreground text-background hover:bg-foreground/85 transition-colors disabled:opacity-40 shrink-0"
-                  >
-                    + Add Color
-                  </button>
-                </div>
-
-                {/* Configured Colors List & Photo Assignment */}
-                {formState.selectedColors.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-border/60">
-                    <span className="text-[11px] font-semibold text-foreground">
-                      Active Colors & Photo Linking (Optional):
-                    </span>
-                    <div className="space-y-2">
-                      {formState.selectedColors.map((colorName) => {
-                        const swatch = getColorSwatch(colorName);
-                        const assignedPhoto = formState.colorImages[colorName] || "";
-                        return (
-                          <div
-                            key={colorName}
-                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-background border border-border"
-                          >
-                            <div className="flex items-center gap-2">
-                              <span
-                                className="w-4 h-4 rounded-full border border-black/25 shrink-0"
-                                style={{ background: swatch.cssBackground }}
-                              />
-                              <span className="text-xs font-bold text-foreground">{colorName}</span>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              {formState.images.length > 0 && (
-                                <div className="flex items-center gap-1.5">
-                                  <label className="text-[10px] text-muted-foreground whitespace-nowrap">
-                                    Display Photo:
-                                  </label>
-                                  <select
-                                    value={assignedPhoto}
-                                    onChange={(e) => {
-                                      const photoUrl = e.target.value;
-                                      setFormState((prev) => {
-                                        const updated = { ...prev.colorImages };
-                                        if (photoUrl) {
-                                          updated[colorName] = photoUrl;
-                                        } else {
-                                          delete updated[colorName];
-                                        }
-                                        return { ...prev, colorImages: updated };
-                                      });
-                                    }}
-                                    className="text-xs px-2 py-1 rounded bg-muted/40 border border-border text-foreground outline-none max-w-[180px]"
-                                  >
-                                    <option value="">Default (First Photo)</option>
-                                    {formState.images.map((img, i) => (
-                                      <option key={i} value={img}>
-                                        Photo {i + 1} {i === 0 ? "(Cover)" : ""}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setFormState((prev) => {
-                                    const updatedColors = prev.selectedColors.filter((c) => c !== colorName);
-                                    const updatedColorImages = { ...prev.colorImages };
-                                    delete updatedColorImages[colorName];
-                                    return {
-                                      ...prev,
-                                      selectedColors: updatedColors,
-                                      colorImages: updatedColorImages,
-                                    };
-                                  });
-                                }}
-                                className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded transition-colors"
-                                title="Remove color"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Auto-Linked Catalog Products Preview */}
-                {editingProduct && (() => {
-                  const linkedItems = getLinkedColorProducts(editingProduct, products);
-                  if (linkedItems.length <= 1) return null;
-                  return (
-                    <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 space-y-1.5">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Auto-Linked Color Pieces in Catalog ({linkedItems.length})</span>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        Our smart color matcher detected these pieces sharing this design in your catalog. Customers can switch between them seamlessly on the storefront:
-                      </p>
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {linkedItems.map((item) => (
-                          <span
-                            key={item.id}
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border ${
-                              item.isCurrent
-                                ? "bg-primary/20 text-primary border-primary/40 font-bold"
-                                : "bg-background text-foreground border-border"
-                            }`}
-                          >
-                            <span
-                              className="w-2.5 h-2.5 rounded-full border border-black/20"
-                              style={{ background: item.swatch.cssBackground }}
-                            />
-                            <span>{item.name}</span>
-                            {item.isCurrent && <span className="text-[9px] opacity-75">(Editing)</span>}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
 
               {/* Descriptions */}
@@ -5011,7 +5329,7 @@ export default function AdminDashboardPage() {
                 <label className="text-xs font-semibold text-foreground">Short Summary</label>
                 <input
                   type="text"
-                  placeholder="e.g. 316L Grade Steel • Waterproof • Hypoallergenic"
+                  placeholder="e.g. Waterproof • Hypoallergenic • Everyday Luxury"
                   value={formState.shortDescription}
                   onChange={(e) => setFormState({ ...formState, shortDescription: e.target.value })}
                   className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
@@ -5022,7 +5340,7 @@ export default function AdminDashboardPage() {
                 <label className="text-xs font-semibold text-foreground">Full Description & Story</label>
                 <textarea
                   rows={3}
-                  placeholder="Crafted with premium 316L grade stainless steel with high-grade PVD plating. 100% waterproof, sweatproof, and hypoallergenic."
+                  placeholder="Crafted with premium stainless steel in radiant gold finish. 100% waterproof, sweatproof, and hypoallergenic."
                   value={formState.description}
                   onChange={(e) => setFormState({ ...formState, description: e.target.value })}
                   className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
@@ -5030,7 +5348,7 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Toggles */}
-              <div className="flex flex-wrap gap-4 pt-2 border-t border-border">
+              <div className="flex gap-4 pt-2 border-t border-border">
                 <label className="flex items-center gap-2 text-xs cursor-pointer">
                   <input
                     type="checkbox"
@@ -5048,18 +5366,6 @@ export default function AdminDashboardPage() {
                     className="accent-primary rounded"
                   />
                   <span>Mark Best Seller</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formState.inSignatureCouture}
-                    onChange={(e) => setFormState({ ...formState, inSignatureCouture: e.target.checked })}
-                    className="accent-primary rounded"
-                  />
-                  <span className="font-semibold text-[#8F7234] flex items-center gap-1">
-                    <Star className="w-3.5 h-3.5 fill-[#C2A265] text-[#C2A265]" />
-                    Show in Signature Couture (Homepage Showcase)
-                  </span>
                 </label>
               </div>
 
@@ -5321,17 +5627,8 @@ export default function AdminDashboardPage() {
                 />
 
                 {videoForm.poster && (
-                  <div className="pt-1 flex items-center gap-3">
-                    <div className="w-14 h-20 rounded-lg overflow-hidden border border-border bg-stone-950 flex items-center justify-center">
-                      <img
-                        src={videoForm.poster}
-                        alt="Poster preview"
-                        className="w-full h-full object-contain"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/images/noomis-brand-card.png";
-                        }}
-                      />
-                    </div>
+                  <div className="pt-1 flex items-center gap-2">
+                    <img src={videoForm.poster} alt="Poster preview" className="w-12 h-14 object-cover rounded border border-border" />
                     <button
                       type="button"
                       onClick={() => setVideoForm({ ...videoForm, poster: "" })}
@@ -5377,6 +5674,41 @@ export default function AdminDashboardPage() {
                     className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none font-mono"
                   />
                 </div>
+              </div>
+
+              {/* Quick Select from Store Catalog */}
+              <div className="space-y-1.5 bg-stone-50 dark:bg-stone-900/60 p-3 rounded-xl border border-border">
+                <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+                  <span>Select Product from Store (Auto-fills title, price & slug)</span>
+                  <span className="text-[10px] text-primary font-medium">{products.length} pieces in store</span>
+                </label>
+                <select
+                  value={videoForm.productSlug || ""}
+                  onChange={(e) => {
+                    const selSlug = e.target.value;
+                    if (!selSlug) return;
+                    const found = products.find((p) => p.slug === selSlug);
+                    if (found) {
+                      setVideoForm({
+                        ...videoForm,
+                        productSlug: found.slug,
+                        productTitle: found.title,
+                        productPrice: found.price || 0,
+                      });
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
+                >
+                  <option value="">-- Choose a product to auto-tag (Optional) --</option>
+                  {products.map((p) => (
+                    <option key={p.id || p.slug} value={p.slug}>
+                      {p.title} - ₹{p.price} ({p.slug})
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-muted-foreground">
+                  Selecting a piece automatically sets the exact title, price, and URL slug so video reels link directly to the product page.
+                </p>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -5557,15 +5889,86 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-foreground">Jewelry Piece Purchased</label>
+              {/* Quick Select from Store Catalog */}
+              <div className="space-y-1.5 bg-stone-50 dark:bg-stone-900/60 p-3 rounded-xl border border-border">
+                <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+                  <span>Select Product from Store (Auto-fills title, price & slug)</span>
+                  <span className="text-[10px] text-primary font-medium">{products.length} pieces in store</span>
+                </label>
+                <select
+                  value={screenshotForm.productSlug || ""}
+                  onChange={(e) => {
+                    const selSlug = e.target.value;
+                    if (!selSlug) return;
+                    const found = products.find((p) => p.slug === selSlug);
+                    if (found) {
+                      setScreenshotForm({
+                        ...screenshotForm,
+                        piece: found.title,
+                        productSlug: found.slug,
+                        productTitle: found.title,
+                        productPrice: found.price || 0,
+                      });
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
+                >
+                  <option value="">-- Choose a product to auto-tag (Optional) --</option>
+                  {products.map((p) => (
+                    <option key={p.id || p.slug} value={p.slug}>
+                      {p.title} - ₹{p.price} ({p.slug})
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-muted-foreground">
+                  Selecting a piece automatically sets the exact title, price, and URL slug so screenshot reviews link directly to the product page with a Shop Piece button.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1 col-span-2">
+                  <label className="text-xs font-semibold text-foreground">Tagged Product Name</label>
                   <input
                     type="text"
                     placeholder="e.g. Clover Bangle (Size 2.6)"
-                    value={screenshotForm.piece}
-                    onChange={(e) => setScreenshotForm({ ...screenshotForm, piece: e.target.value })}
+                    value={screenshotForm.productTitle || screenshotForm.piece}
+                    onChange={(e) =>
+                      setScreenshotForm({
+                        ...screenshotForm,
+                        productTitle: e.target.value,
+                        piece: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-foreground">Price (₹)</label>
+                  <input
+                    type="number"
+                    placeholder="e.g. 299"
+                    value={screenshotForm.productPrice || ""}
+                    onChange={(e) =>
+                      setScreenshotForm({
+                        ...screenshotForm,
+                        productPrice: Number(e.target.value) || 0,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-foreground">Direct Product Slug / Link</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. clover-bangle (links to /products/[slug])"
+                    value={screenshotForm.productSlug || ""}
+                    onChange={(e) => setScreenshotForm({ ...screenshotForm, productSlug: e.target.value })}
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none font-mono"
                   />
                 </div>
 
@@ -5585,7 +5988,7 @@ export default function AdminDashboardPage() {
                 <label className="text-xs font-semibold text-foreground">Customer Message / Note</label>
                 <textarea
                   rows={3}
-                  placeholder="e.g. Arrived in 2 days via DTDC. The 316L steel mirror finish is so luxurious!"
+                  placeholder="e.g. Arrived in 2 days via DTDC. The mirror finish is so luxurious!"
                   value={screenshotForm.caption}
                   onChange={(e) => setScreenshotForm({ ...screenshotForm, caption: e.target.value })}
                   className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none resize-none"
@@ -5716,6 +6119,7 @@ export default function AdminDashboardPage() {
                           src={instaVideoForm.videoUrl}
                           controls
                           muted
+                          preload="none"
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -5763,17 +6167,8 @@ export default function AdminDashboardPage() {
                 />
 
                 {instaVideoForm.poster && (
-                  <div className="pt-1 flex items-center gap-3">
-                    <div className="w-14 h-20 rounded-lg overflow-hidden border border-border bg-stone-950 flex items-center justify-center">
-                      <img
-                        src={instaVideoForm.poster}
-                        alt="Poster preview"
-                        className="w-full h-full object-contain"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/images/noomis-brand-card.png";
-                        }}
-                      />
-                    </div>
+                  <div className="pt-1 flex items-center gap-2">
+                    <img src={instaVideoForm.poster} alt="Poster preview" className="w-12 h-14 object-cover rounded border border-border" />
                     <button
                       type="button"
                       onClick={() => setInstaVideoForm({ ...instaVideoForm, poster: "" })}
@@ -5802,7 +6197,7 @@ export default function AdminDashboardPage() {
                   <label className="text-xs font-semibold text-foreground">Instagram Handle</label>
                   <input
                     type="text"
-                    placeholder="@houseofdaneen"
+                    placeholder="@alnaya.in"
                     value={instaVideoForm.handle}
                     onChange={(e) => setInstaVideoForm({ ...instaVideoForm, handle: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none font-mono"
@@ -5825,7 +6220,7 @@ export default function AdminDashboardPage() {
                 <label className="text-xs font-semibold text-foreground">Caption / Description</label>
                 <textarea
                   rows={2}
-                  placeholder="Waterproof & anti-tarnish everyday luxury crafted in 316L steel ✨"
+                  placeholder="Waterproof everyday luxury crafted with radiant finish ✨"
                   value={instaVideoForm.caption}
                   onChange={(e) => setInstaVideoForm({ ...instaVideoForm, caption: e.target.value })}
                   className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none resize-none"
@@ -5857,7 +6252,7 @@ export default function AdminDashboardPage() {
 
       {/* Category Card Add / Edit Modal */}
       {isCategoryModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setIsCategoryModalOpen(false)}
@@ -5888,7 +6283,7 @@ export default function AdminDashboardPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Bracelets"
+                  placeholder="e.g. Necklaces & Chains"
                   value={categoryForm.name}
                   onChange={(e) => {
                     const name = e.target.value;
@@ -5909,7 +6304,7 @@ export default function AdminDashboardPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. bracelets"
+                  placeholder="e.g. necklaces-and-chains"
                   value={categoryForm.slug}
                   onChange={(e) => setCategoryForm({ ...categoryForm, slug: e.target.value })}
                   className="w-full px-3 py-2 text-xs rounded-lg bg-background border border-border focus:ring-1 focus:ring-primary outline-none font-mono"
@@ -6055,19 +6450,127 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* WhatsApp Order Confirmation & Dispatch Tracking Modal */}
-      <WhatsAppConfirmationModal
-        isOpen={!!selectedOrderForWhatsApp}
-        onClose={() => setSelectedOrderForWhatsApp(null)}
-        order={selectedOrderForWhatsApp}
-        onUpdateStatus={handleUpdateOrderStatus}
-      />
+      {/* Order Details Edit Modal */}
+      {editingOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => setEditingOrder(null)}
+          />
+
+          <div className="relative w-full max-w-lg bg-card border border-border rounded-2xl shadow-2xl overflow-hidden z-10 my-8 animate-in fade-in zoom-in-95">
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-foreground">
+                  Edit Order #{editingOrder.orderNumber || editingOrder.id}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Update customer delivery address, contact information, and ordered items.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingOrder(null)}
+                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveOrderEdit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">Customer Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Raichel"
+                  value={editOrderForm.customerName}
+                  onChange={(e) => setEditOrderForm((prev) => ({ ...prev, customerName: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-foreground">Customer Phone (WhatsApp) *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. +91 6301109935"
+                    value={editOrderForm.customerPhone}
+                    onChange={(e) => setEditOrderForm((prev) => ({ ...prev, customerPhone: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-foreground">Customer Email</label>
+                  <input
+                    type="email"
+                    placeholder="e.g. raichel@gmail.com"
+                    value={editOrderForm.customerEmail}
+                    onChange={(e) => setEditOrderForm((prev) => ({ ...prev, customerEmail: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">Complete Shipping / Delivery Address *</label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Street address, House / Flat number, Landmark, City, State, PIN code..."
+                  value={editOrderForm.shippingAddress}
+                  onChange={(e) => setEditOrderForm((prev) => ({ ...prev, shippingAddress: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:ring-1 focus:ring-primary outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-foreground">
+                  Ordered Items (1 item per line with quantity, e.g. &quot;1x Starfish Textured Ring&quot;)
+                </label>
+                <textarea
+                  rows={4}
+                  placeholder={"1x Celestial star drop chain\n1x Minimal neck chain\n1x Cuff bangle"}
+                  value={editOrderForm.itemsNote}
+                  onChange={(e) => setEditOrderForm((prev) => ({ ...prev, itemsNote: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:ring-1 focus:ring-primary outline-none font-mono"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Format: Quantity + &apos;x&apos; + Item Name. Example: &quot;2x Jhumkas&quot;
+                </p>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setEditingOrder(null)}
+                  disabled={isUpdatingOrder}
+                  className="px-4 py-2 rounded-xl border border-border text-xs font-semibold hover:bg-muted disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdatingOrder || !editOrderForm.customerName || !editOrderForm.shippingAddress}
+                  className="px-6 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 shadow-md disabled:opacity-50 flex items-center gap-1.5"
+                >
+                  {isUpdatingOrder && <Clock className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{isUpdatingOrder ? "Saving..." : "Save Order Details"}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Global Real-Time Media Processing & Upload Status Floating Banner */}
       {isUploading && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3.5 px-4 py-3 bg-neutral-900/95 text-white rounded-2xl shadow-2xl border border-[#C2A265]/50 backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-3">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3.5 px-4 py-3 bg-neutral-900/95 text-white rounded-2xl shadow-2xl border border-[#C5A059]/50 backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-3">
           <div className="relative w-5 h-5 shrink-0">
-            <div className="w-5 h-5 rounded-full border-2 border-[#C2A265]/30 border-t-[#C2A265] animate-spin" />
+            <div className="w-5 h-5 rounded-full border-2 border-[#C5A059]/30 border-t-[#C5A059] animate-spin" />
           </div>
           <div>
             <p className="text-xs font-semibold text-[#F7EEDD] flex items-center gap-1.5">

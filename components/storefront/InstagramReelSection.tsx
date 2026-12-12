@@ -80,12 +80,12 @@ export function InstagramReelSection() {
           </span>
 
           <a
-            href="https://www.instagram.com/houseofdaneen"
+            href="https://www.instagram.com/house_of_daneen?jplx=MWF2amswa2NjZnV2cw=="
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 font-editorial text-3xl sm:text-5xl md:text-6xl font-normal tracking-tight text-[#1A3122] hover:text-[#7A8060] transition-colors"
           >
-            <span>@houseofdaneen</span>
+            <span>@house_of_daneen</span>
             <Instagram className="w-6 h-6 sm:w-7 sm:h-7 text-[#7A8060]" strokeWidth={1.5} />
           </a>
 

@@ -95,15 +95,15 @@ export const storeConfig: StoreConfig = {
       fontSans: "var(--font-sans)",
     },
     contact: {
-      email: "hello@daneen.store",
-      phone: "+91 70255 87032",
-      whatsappNumber: "917025587032",
-      address: "Kerala, India",
+      email: "hello@houseofdaneen.com",
+      phone: "+91 94475 83808",
+      whatsappNumber: "919447583808",
+      address: "Opposite to U.C College, Aluva, 683102",
       hours: "Mon – Sat: 9:30 AM – 8:00 PM IST",
     },
     socials: {
-      instagram: "https://www.instagram.com/houseofdaneen",
-      whatsapp: "https://wa.me/917025587032",
+      instagram: "https://www.instagram.com/house_of_daneen?jplx=MWF2amswa2NjZnV2cw==",
+      whatsapp: "https://wa.me/919447583808",
     },
   },
   commerce: {
